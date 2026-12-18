@@ -129,7 +129,8 @@ class ImageUrlParser:
         return ImageDownloader()
 
     def printer_image_info(self) -> None:
-        logger.info(f"{Color.fg('magenta')}{self.CachePublicINFO.title} {Color.fg('cyan')}{self.community_name} {Color.fg('gray')}{self.CachePublicINFO.media_id}{Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"{Color.fg('magenta')}{self.CachePublicINFO.title} {Color.fg('cyan')}{self.community_name} {Color.fg('gray')}{self.CachePublicINFO.media_id}{Color.reset()}")
 
     async def image_task(
         self, folder_path: Path | None, image_meta: dict

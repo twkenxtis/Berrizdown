@@ -127,11 +127,42 @@ async def get_community_print() -> None:
 
     contents: list[CommunityDict] = data.get("data", {}).get("contents", [])
 
+    from rich.console import Console
+    from rich.table import Table
+
+    PER_ROW = 4
+    items: list[tuple[int, str]] = []
+
     for i in contents:
-        if "test" not in i.get("communityKey", "") and int(i.get("communityId")) < 9999999:
-            Community_id: int | None = i.get("communityId")
-            communityKey: str | None = i.get("communityKey")
-            logger.info(f"{Color.fg('light_gray')}Community_id: {Color.fg('steel_blue')}{Community_id}, {Color.fg('light_gray')}communityKey: {Color.fg('plum')}{communityKey}")
+        community_key = i.get("communityKey") or ""
+        raw_id = i.get("communityId")
+        if raw_id is None:
+            continue
+        community_id = int(raw_id)
+        if "test" not in community_key and community_id < 9999999:
+            items.append((community_id, community_key))
+
+    if items:
+        table = Table(
+            title="Communities",
+            show_header=False,
+            box=None,
+            padding=(0, 1),
+            pad_edge=False,
+        )
+        for _ in range(PER_ROW):
+            table.add_column(no_wrap=True)
+
+        for idx in range(0, len(items), PER_ROW):
+            row = [
+                f" [steel_blue1]{cid}[/steel_blue1]·[plum1]{key}[/plum1]    "
+                for cid, key in items[idx : idx + PER_ROW]
+            ]
+            if len(row) < PER_ROW:
+                row.extend([""] * (PER_ROW - len(row)))
+            table.add_row(*row)
+
+        Console().print(table)
 
 
 @alru_cache(maxsize=1)

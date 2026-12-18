@@ -262,12 +262,13 @@ class RUN_CMT:
             await self.foldermanger.create_folder(folder_name, item["communityId"])
 
     def printer_cmtinfo(self, index: dict[str, Any], custom_community_name: str, community_name: str) -> str:
-        logger.info(
-            f"{Color.fg('magenta')}{index['title']} "
-            f"{Color.fg('cyan')}{custom_community_name or community_name} "
-            f"{Color.fg('gray')}{index['mediaId']}{Color.reset()} "
-            f"{Color.fg('yellow')}{index['userNickname']}{Color.reset()}"
-        )
+        if paramstore.get("verbose"):
+            logger.info(
+                f"{Color.fg('magenta')}{index['title']} "
+                f"{Color.fg('cyan')}{custom_community_name or community_name} "
+                f"{Color.fg('gray')}{index['mediaId']}{Color.reset()} "
+                f"{Color.fg('yellow')}{index['userNickname']}{Color.reset()}"
+            )
 
 
 class JsonBuilder:
