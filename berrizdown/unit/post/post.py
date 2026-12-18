@@ -88,7 +88,8 @@ class MainProcessor:
         return self.fetcher.get_board_name()
 
     def printer_post_info(self) -> None:
-        logger.info(f"{Color.fg('magenta')}{self.title} {Color.fg('cyan')}{self.community_name} {Color.fg('gray')}{self.post_id}{Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"{Color.fg('magenta')}{self.title} {Color.fg('cyan')}{self.community_name} {Color.fg('gray')}{self.post_id}{Color.reset()}")
 
     async def save_json_file(self, folder_path: Path) -> Path | None:
         self.printer_post_info()
