@@ -75,7 +75,8 @@ class Key_handle:
         async def _store_and_log(pssh: str, drm: str) -> None:
             await self.vault.store_single(pssh, key, drm)
             if self.vault.contains(pssh):
-                logger.info(f"{Color.fg('iceberg')}SUCCESS save key to local vault:{Color.reset()} {Color.fg('iron')}{key}{Color.reset()} - {Color.fg('ruby')}{drm}{Color.reset()}")
+                if paramstore.get("verbose"):
+                    logger.info(f"{Color.fg('iceberg')}SUCCESS save key to local vault:{Color.reset()} {Color.fg('iron')}{key}{Color.reset()} - {Color.fg('ruby')}{drm}{Color.reset()}")
             else:
                 logger.error(f"Key verification FAILED for: {pssh}")
 
@@ -99,7 +100,8 @@ class Key_handle:
         key = ms_pr or wv
         if key:
             kid, val = key.split(":")
-            logger.info(f"{Color.fg('mint')}Use local key vault keys: {Color.reset()}{Color.fg('khaki')}kid:{Color.fg('gold')}{kid} {Color.fg('bright_red')}key:{Color.fg('gold')}{val}{Color.reset()}")
+            if paramstore.get("verbose"):
+                logger.info(f"{Color.fg('mint')}Use local key vault keys: {Color.reset()}{Color.fg('khaki')}kid:{Color.fg('gold')}{kid} {Color.fg('bright_red')}key:{Color.fg('gold')}{val}{Color.reset()}")
             return key
         return None
 

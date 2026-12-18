@@ -43,8 +43,8 @@ Container:
   mux: mkvtoolnix
   # ts, mp4, mov, m4v, mkv, avi
   video: mkv
-  # mp4decrypt, shaka-packager
-  decryption-engine: shaka-packager
+  # mp4decrypt, shaka-packager, pydecrypt
+  decryption-engine: pydecrypt
   # lib\\tools\\<name> windows is .exe | Linux maybe different
   mp4decrypt: mp4decrypt.exe
   shaka-packager: packager-win-x64.exe

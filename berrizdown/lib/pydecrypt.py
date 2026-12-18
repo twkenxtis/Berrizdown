@@ -230,11 +230,7 @@ class WebMTrack:
 
 class ProgressPrinter:
     def __init__(self, total_size: int):
-        self.total_size = max(total_size, 1)
-        self.started_at = time.monotonic()
-        self.last_update = 0.0
-        self.last_line_length = 0
-        self.done = 0
+        pass
 
     @staticmethod
     def _format_hms(seconds: float) -> str:
@@ -2632,33 +2628,12 @@ def fp_collect_fragments_with_fallback(data, tracks):
         return fragments, total_samples
     fallback_fragments, fallback_total = fp_collect_fragments_aux_fallback(data, tracks)
     if fallback_total > total_samples:
-        print(
-            "Detected fragmented MP4 aux-info layout that the primary parser only partially collected; "
-            f"using compatibility fallback ({fallback_total}/{expected} encrypted samples across {moof_count} moof boxes)."
-        )
         return fallback_fragments, fallback_total
     return fragments, total_samples
 
 
 def fp_print_progress(index, total, start_time):
-    if total <= 0:
-        ratio = 1.0
-    else:
-        ratio = max(0.0, min(1.0, index / total))
-    filled = int(FP_PROGRESS_WIDTH * ratio)
-    bar = "■" * filled + " " * (FP_PROGRESS_WIDTH - filled)
-    elapsed = max(0.0, time.time() - start_time)
-    remaining = 0.0 if ratio <= 0 else max(0.0, elapsed * (1.0 - ratio) / ratio)
-    elapsed_s = int(round(elapsed))
-    remaining_s = int(round(remaining))
-    eh, er = divmod(elapsed_s, 3600)
-    em, es = divmod(er, 60)
-    rh, rr = divmod(remaining_s, 3600)
-    rm, rs = divmod(rr, 60)
-    sys.stdout.write(f"\r[{bar}] {ratio * 100:6.2f}% (elapsed: {eh:02d}:{em:02d}:{es:02d}, remaining: {rh:02d}:{rm:02d}:{rs:02d})")
-    sys.stdout.flush()
-
-
+    pass
 
 
 def fp_decrypt_ctr_subsamples(buffer, sample_start, subsamples, key, iv):

@@ -9,6 +9,7 @@ from rich.progress import SpinnerColumn, TextColumn, Progress
 
 from berrizdown.lib.__init__ import container
 from berrizdown.lib.load_yaml_config import CFG, ConfigLoader
+from berrizdown.lib.pydecrypt import parse_keys, decrypt_mp4_file
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.static.route import Route
@@ -95,12 +96,12 @@ class FFmpegMuxer:
                 if not self.input_path.exists():
                     return False
 
-                if self.isdrm:
+                if self.isdrm and self.decryption_key is not None:
                     await self.decryption_track(track_type, progress, loop)
         except Exception:
             logger.warning("Mux cancelled got cancelled signal")
             return False
-        
+
         if self.decryption_key is None and self.isdrm is True:
             paramstore._store["no_key_drm"] = True
             logger.error("this is DRM Content but without decryption key, auto skip mux.")
@@ -273,9 +274,9 @@ class FFmpegMuxer:
             decryptionengine: str = CFG["Container"]["decryption-engine"]
             decryptionengine: str = decryptionengine.upper()
         except AttributeError:
-            ConfigLoader.print_warning("decryptionengine", decryptionengine, "shaka-packager")
+            ConfigLoader.print_warning("decryption-engine", decryptionengine, "pydecrypt")
             # decryptionengine = "MP4DECRYPT"
-            decryptionengine = "SHAKA_PACKAGER"
+            decryptionengine = "PYDECRYPT"
             
         input_short: str = get_short_path_name(self.input_path)
         
@@ -284,8 +285,10 @@ class FFmpegMuxer:
                 return await self._decrypt_file_mp4decrypt(input_short, progress, track_type, loop)
             case "SHAKA_PACKAGER":
                 return await self._decrypt_file_packager(input_short, progress, track_type, loop)
+            case "PYDECRYPT":
+                return await self._decrypt_file_pydecrypt(input_short, progress, track_type, loop)
             case _:
-                ConfigLoader.print_warning("decryptionengine", decryptionengine, "shaka-packager")
+                ConfigLoader.print_warning("decryption-engine", decryptionengine, "pydecrypt")
                 return await self._decrypt_file_packager(input_short, progress, track_type, loop)
 
     async def _decrypt_file_mp4decrypt(
@@ -324,7 +327,8 @@ class FFmpegMuxer:
                         errors="replace",
                     )
                 )
-                progress.update(task_id, description=f"[green]　Decryption complete: [/green][blue]{track_type}[/blue]\n[yellow]{self.key}[/yellow]")
+                progress.update(task_id, description=f"")
+                progress.remove_task(task_id)
 
             return True
 
@@ -389,7 +393,8 @@ class FFmpegMuxer:
                         )
                     )
                     
-                    progress.update(task_id, description=f"[green]　Decryption complete: [/green][blue]{track_type}[/blue]\n[yellow]{self.key}[/yellow]")
+                    progress.update(task_id, description=f"")
+                    progress.remove_task(task_id)
 
             except subprocess.CalledProcessError as e:
                 logger.error(f"Packager failed: {e.stderr}")
@@ -408,6 +413,39 @@ class FFmpegMuxer:
                 
             return True
 
+    async def _decrypt_file_pydecrypt(
+        self, input_short: str, progress: Progress, track_type: str,
+        loop: asyncio.AbstractEventLoop
+    ) -> bool:
+        try:
+            keys = [k.strip() for k in self.key.strip().splitlines()]
+            keys_by_track, keys_by_kid = parse_keys(keys)
+
+            with progress:
+                task_id = progress.add_task(
+                    f"[cyan]　pydecrypt in progress: [/cyan][blue]{track_type}[/blue]",
+                    total=None,
+                )
+
+                await loop.run_in_executor(
+                    None,
+                    lambda: decrypt_mp4_file(
+                        input_path=input_short,
+                        output_path=str(self.output_path),
+                        keys_by_track=keys_by_track,
+                        keys_by_kid=keys_by_kid,
+                    ),
+                )
+
+                progress.update(task_id)
+                progress.remove_task(task_id)
+
+            return True
+
+        except Exception as e:
+            logger.exception(f"pydecrypt failed: {e}")
+            return False
+    
     async def build_ffmpeg_command(self, FFMPEG_path: str) -> list[str]:
         lang_map = {
             "en": "eng",

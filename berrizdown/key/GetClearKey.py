@@ -42,7 +42,7 @@ async def get_clear_key(wv_pssh: str, pr_pssh: str, acquirelicenseassertion_inpu
                 return None
 
     if drm_type == "none":
-        logger.info(f"{Color.bg('cobalt')}{Color.fg('rose')}User choose not use DRM, skip drm key{Color.reset()}")
+        logger.info(f"{Color.fg('rose')}User choose not use {Color.bg('red')}DRM {Color.fg('rose')}skip drm key{Color.reset()}")
         return None
     if drm_type == "remote_playready":
         if test_setting("playready") is False:
@@ -80,16 +80,18 @@ async def get_clear_key(wv_pssh: str, pr_pssh: str, acquirelicenseassertion_inpu
 
     drm: DRM_Client = drm_choese(drm_type, prd_device_path, wv_device_path)
 
-    logger.info(
-        f"{Color.fg('light_gray')}use {Color.fg('plum')}{drm_type}{Color.reset()} "
-        f"{Color.fg('light_gray')}to get clear key{Color.reset()} "
-        f"{Color.fg('light_gray')}assertion:{Color.reset()} "
-        f"{Color.fg('dark_green')}{acquirelicenseassertion_input}{Color.reset()}"
-    )
+    if paramstore.get("verbose"):
+        logger.info(
+            f"{Color.fg('light_gray')}use {Color.fg('plum')}{drm_type}{Color.reset()} "
+            f"{Color.fg('light_gray')}to get clear key{Color.reset()} "
+            f"{Color.fg('light_gray')}assertion:{Color.reset()} "
+            f"{Color.fg('dark_green')}{acquirelicenseassertion_input[-70:]} ...{Color.reset()}"
+        )
     try:
         key: list[str] | None = await drm.get_license_key(pssh_input, acquirelicenseassertion_input)
-        if key:
-            logger.info(f"Request new key: {Color.fg('khaki')}kid:{Color.fg('gold')}{key[0].split(':')[0]} {Color.fg('bright_red')}key:{Color.fg('gold')}{key[0].split(':')[1]}{Color.reset()}")
+        if key: 
+            if paramstore.get("verbose"):
+                logger.info(f"Request new key: {Color.fg('khaki')}kid:{Color.fg('gold')}{key[0].split(':')[0]} {Color.fg('bright_red')}key:{Color.fg('gold')}{key[0].split(':')[1]}{Color.reset()}")
             return key
         logger.error("Failed to retrieve license key")
         return None
