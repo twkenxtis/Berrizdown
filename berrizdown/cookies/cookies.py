@@ -51,7 +51,7 @@ class Berriz_cookie:
         self._cookies["bz_a"] = self.loadCookie.cookie_bz_a.value
         self._cookies["bz_r"] = self.loadCookie.cookie_bz_r.value
         await self.get_cookies()
-        logger.info(f"{Color.fg('chartreuse')}Cookies loaded: {Color.fg('dark_gray')}{list(self._cookies.values())}{Color.reset()}")
+        logger.info(f"{Color.fg('chartreuse')}Cookies loaded ({len(self._cookies)}):{Color.reset()} " + " ".join(f"{Color.fg('cyan')}{k}{Color.reset()} {Color.fg('dark_gray')}{v[:7]}...{Color.reset()}" for k, v in self._cookies.items()))
         print_jwt_json(self._cookies["bz_a"])
 
     # 進入點
