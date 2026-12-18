@@ -490,7 +490,7 @@ class CMT:
         return {
             "contentTypeCode": contentTypeCode,
             "contentId": contentId,
-            "pageSize": "999999999",
+            "pageSize": "100",
             "languageCode": "en",
         }
 
@@ -501,7 +501,7 @@ class CMT:
             return _data.model_dump()["data"]["contents"]
 
         logger.error(
-            f"Fail to get https://svc-api.berriz.in/service/v1/comment/{self.community_id}/artists/comments?contentTypeCode={params['contentTypeCode']}&contentId={params['contentId']}&pageSize=999999999&languageCode=en"
+            f"Fail to get https://svc-api.berriz.in/service/v1/comment/{self.community_id}/artists/comments?contentTypeCode={params['contentTypeCode']}&contentId={params['contentId']}&pageSize=100&languageCode=en"
         )
         return {}
 
@@ -512,7 +512,7 @@ class CMT:
         if _data.code == "0000":
             return _data.model_dump()["data"]["contents"]
 
-        logger.error(f"Fail to get https://svc-api.berriz.in/service/v1/comment/comments/?contentTypeCode={params['contentTypeCode']}&contentId={params['contentId']}&pageSize=999999999&languageCode=en")
+        logger.error(f"Fail to get https://svc-api.berriz.in/service/v1/comment/comments/?contentTypeCode={params['contentTypeCode']}&contentId={params['contentId']}&pageSize=100&languageCode=en")
         return {}
 
     async def comment_replies(self, contentTypeCode: str | int, contentId: str | int, parent_seq: str | int, Force_req_user: bool = False) -> list[dict]|dict:
@@ -531,7 +531,7 @@ class CMT:
             else:
                 return board_replies
 
-        logger.error(f"Fail to get https://svc-api.berriz.in/service/v1/comment/{self.community_id}/artists/{parent_seq}/replies?contentTypeCode={contentTypeCode}&contentId={contentId}&pageSize=999999999&languageCode=en")
+        logger.error(f"Fail to get https://svc-api.berriz.in/service/v1/comment/{self.community_id}/artists/{parent_seq}/replies?contentTypeCode={contentTypeCode}&contentId={contentId}&pageSize=100&languageCode=en")
         return {}
 
     async def request_cmt_info(self, comment_type: str) -> Public_context|dict:
@@ -712,7 +712,7 @@ class POST:
         return {
             "contentTypeCode": contentTypeCode,
             "contentId": contentId,
-            "pageSize": "999999999",
+            "pageSize": "100",
             "languageCode": "en",
         }
 
