@@ -289,7 +289,6 @@ class MediaFetcher:
             media_data, live_data = await self._fetch_data(params)
 
             if not (media_data or live_data):
-                self.error_printer(media_data, live_data)
                 break
 
             # 並行解析 + build params
@@ -319,15 +318,6 @@ class MediaFetcher:
 
         return vod_total, photo_total, live_total
 
-    def error_printer(self, media_data: dict[str, Any], live_data: dict[str, Any]) -> None:
-        if not media_data and live_data:
-            M = "Media data"
-        elif not live_data and media_data:
-            M = "Live data"
-        else:
-            M = "Media and Live data"
-            logger.warning(f"Fail to get 【{Color.fg('light_yellow')}{M}{Color.fg('gold')}】")
-
     async def _fetch_data(self, params: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
         try:
             async with asyncio.TaskGroup() as tg:
@@ -353,7 +343,7 @@ class MediaFetcher:
         return lives, next_params, has_next
 
     async def _build_params(self, cursor: str | None) -> dict[str, Any]:
-        pagesize: int = 999999999
+        pagesize: int = 100
         params: dict[str, Any] = {"pageSize": pagesize, "languageCode": "en"}
         if cursor:
             params["next"] = cursor
