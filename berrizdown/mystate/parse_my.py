@@ -23,6 +23,7 @@ async def request_my() -> None:
     if not cookie_session:
         await Lock_Cookie.cookie_session()
 
+    results: list[Any] = []
     try:
         results = await asyncio.gather(
             MY.fetch_my(use_proxy),
@@ -33,8 +34,8 @@ async def request_my() -> None:
             return_exceptions=True,
         )
     except asyncio.CancelledError:
-        await BerrizAPIClient().close_session()
-        pass
+        raise
+
     exceptions = [r for r in results if isinstance(r, Exception)]
     if exceptions:
         logger.error(f"Exceptions occurred: {exceptions}")
@@ -69,25 +70,35 @@ async def request_my() -> None:
 
     table = Table(title="", show_header=False, box=box.ROUNDED, border_style="bright_blue")
 
-    table.add_row("[bright_white]Login to[/]", f"[red]{my_id}[/]")
-    table.add_row("[sky_blue1]Mail[/]", f"[light_sky_blue1]{my_email}[/]")
-    table.add_row("[bright_magenta]Location[/]", f"[yellow]{location}[/]")
+    id_line = f"[red]{my_id}[/]"
+    if memberKey and memberKey != my_id:
+        id_line += f"  [dim]|[/]  [orange1]memberKey:[/] [navajo_white1]{memberKey}[/]"
 
-    table.add_row("[orange1]memberKey[/]", f"[navajo_white1]{memberKey}[/]")
-    table.add_row("[medium_purple1]email[/]", f"[plum1]{email}[/]")
-    table.add_row("[gold3]passwordRegistered[/]", f"[light_yellow]{passwordRegistered}[/]")
-    table.add_row(
-        "[light_salmon1]passwordMismatchCount[/]",
-        f"[orange3]{passwordMismatchCount}[/]",
+    mail_line = f"[light_sky_blue1]{my_email}[/]"
+    if contactEmail and contactEmail != my_email:
+        mail_line += f"  [dim]|[/]  [dark_orange3]Contact:[/] [light_cyan]{contactEmail}[/]"
+
+    status_line = (
+        f"[bright_magenta]Loc:[/] [yellow]{location}[/]  |  "
+        f"[light_sky_blue3]Country:[/] [gold1]{country}[/]  |  "
+        f"[light_steel_blue]Status:[/] [light_goldenrod1]{status}[/]"
     )
-    table.add_row("[light_steel_blue]status[/]", f"[light_goldenrod1]{status}[/]")
+    if phoneNumber:
+        status_line += f"  |  [medium_orchid]Phone:[/] [light_goldenrod2]{phoneNumber}[/]"
+
+    pwd_line = (
+        f"[gold3]Registered:[/] [light_yellow]{passwordRegistered}[/]  |  "
+        f"[light_salmon1]Mismatch:[/] [orange3]{passwordMismatchCount}[/]"
+    )
+
+    table.add_row("[bright_white]Login to[/]", id_line)
+    table.add_row("[sky_blue1]Mail[/]", mail_line)
+    table.add_row("[bright_magenta]Profile[/]", status_line)
+    table.add_row("[gold3]Password[/]", pwd_line)
     table.add_row("[medium_spring_green]createdAt[/]", f"[light_sky_blue1]{createdAt}[/]")
     table.add_row("[deep_pink3]updatedAt[/]", f"[medium_purple]{updatedAt}[/]")
-
-    table.add_row("[light_sea_green]email (me_info_2)[/]", f"[red3]{email2}[/]")
-    table.add_row("[dark_orange3]contactEmail[/]", f"[light_cyan]{contactEmail}[/]")
-    table.add_row("[light_sky_blue3]country[/]", f"[gold1]{country}[/]")
-    table.add_row("[medium_orchid]phoneNumber[/]", f"[light_goldenrod2]{phoneNumber}[/]")
+    if email2 and email2 not in (my_email, email):
+        table.add_row("[light_sea_green]email (me_info_2)[/]", f"[red3]{email2}[/]")
 
     if keys and paramstore.get("verbose"):
         console.print(table)
