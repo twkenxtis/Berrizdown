@@ -154,7 +154,9 @@ class BerrizAPIClient:
                 trust_env=True,
             )
 
-            logger.info(f"{Color.fg('sage')}[Generate new session] {Color.fg('fog')}Timeout: {_session.timeout}-Each connect: {connector.limit_per_host} MAX connect: {connector.limit}{Color.reset()}")
+            if paramstore.get("verbose"):
+                logger.info(f"{Color.fg('sage')}[Generate new session] {Color.fg('fog')}Timeout: {_session.timeout}-Each connect: {connector.limit_per_host} MAX connect: {connector.limit}{Color.reset()}")
+
         return _session
 
     async def close_session(self):

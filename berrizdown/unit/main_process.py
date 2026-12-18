@@ -84,7 +84,8 @@ notice_dup = DuplicateConfig.get_notice_dup()
 cmt_dup = DuplicateConfig.get_cmt_dup()
 
 
-logger.info(f"Loaded duplicates → {Color.fg('coral')}image: {image_dup}, video: {video_dup}, {Color.fg('coral')}post: {post_dup}, notice: {notice_dup}, cmt: {cmt_dup}{Color.reset()}")
+if paramstore.get("verbose"):
+    logger.info(f"Loaded duplicates → {Color.fg('coral')}image: {image_dup}, video: {video_dup}, {Color.fg('coral')}post: {post_dup}, notice: {notice_dup}, cmt: {cmt_dup}{Color.reset()}")
 
 
 type ProcessorFunc = Callable[[list[Any]], Awaitable[None]]

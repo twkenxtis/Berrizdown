@@ -8,6 +8,7 @@ from rich.table import Table
 from berrizdown.lib.__init__ import use_proxy
 from berrizdown.lib.lock_cookie import Lock_Cookie, cookie_session
 from berrizdown.static.color import Color
+from berrizdown.static.parameter import paramstore
 from berrizdown.unit.handle.handle_log import setup_logging
 from berrizdown.unit.http.request_berriz_api import My, BerrizAPIClient
 
@@ -88,7 +89,6 @@ async def request_my() -> None:
     table.add_row("[light_sky_blue3]country[/]", f"[gold1]{country}[/]")
     table.add_row("[medium_orchid]phoneNumber[/]", f"[light_goldenrod2]{phoneNumber}[/]")
 
-    console.print(table)
-
-    if keys:
+    if keys and paramstore.get("verbose"):
+        console.print(table)
         logger.info(f"{Color.fg('gray')}My joined community: {Color.fg('pink')}{' | '.join(keys)}")
