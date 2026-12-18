@@ -611,7 +611,7 @@ def main(
         suggest_unknown_args(filtered, known_flags)
         raise ValueError("Invalid args error exit")
     
-    logger.info(f"{Color.fg('mint')}Arguments parsed successfully{Color.reset()}")
+    # logger.info(f"{Color.fg('mint')}Arguments parsed successfully{Color.reset()}")
 
     from berrizdown.static.parameter import paramstore
     

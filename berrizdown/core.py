@@ -56,7 +56,8 @@ async def click_urls() -> None:
     if urls:
         if paramstore.get("no_cookie") is not True:
             await request_my()
-        logger.info(f"{Color.bold()}{Color.bg('aluminum')}(URI Mode){Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"{Color.bold()}{Color.bg('aluminum')}(URI Mode){Color.reset()}")
         await URL_Parser(urls).parser()
         results_selected_media: list[dict[tuple, str | list[str]]] = await Community_Uniqueness.group_by_community()
         await StartProcess(results_selected_media).process()
@@ -96,7 +97,8 @@ async def start():
         logger.info(
             f"{Color.fg('spring_green')}Current choese community:{Color.reset()} < {Color.fg('turquoise')}{custom_name}{Color.reset()} > ｜{Color.reset()} ( {Color.fg('light_green')}{community_id}{Color.reset()} )"
         )
-        logger.info(f"{Color.bold()}{Color.bg('aluminum')}(User Choice Mode){Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"{Color.bold()}{Color.bg('aluminum')}(User Choice Mode){Color.reset()}")
         await Handle_Choice(community_id, communityname, custom_name, time_a, time_b).handle_choice()
     else:
         await get_community_print()
