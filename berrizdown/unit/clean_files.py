@@ -23,6 +23,8 @@ class CleanFiles:
         
     async def clean_file(self) -> None:
         """清理下載過程中的暫存檔案、加密檔案和暫存目錄"""
+        if paramstore.get("skip_merge") is True:
+            return
         base_dir: Path = self.base_dir
         if base_dir.exists():
             file_paths: list[Path] = []
