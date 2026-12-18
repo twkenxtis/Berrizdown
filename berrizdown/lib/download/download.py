@@ -580,7 +580,7 @@ class Start_Download_Queue:
     ) -> tuple[bool, DownloadObjection]:
         self.downloader: MediaDownloader = MediaDownloader(self.public_info.media_id, output_dir, self.playback_info.duration, savejsondata)
         success, dl_obj = await self.downloader.download_content(playlist_content)
-        if success is False:
+        if success is False and not paramstore.get("skip_merge") is True:
             raise RuntimeWarning("an any content not succeeded")
         return success, dl_obj
 
