@@ -13,6 +13,7 @@ dependencies = [
     "aiohttp>=3.12,<4",
     "aioshutil>=1.5,<2",
     "async-lru",
+    "av>=16.1.0",
     "bs4>=0.0.2,<1",
     "certifi>=2025.8,<2027",
     "chardet==7.7.0",
