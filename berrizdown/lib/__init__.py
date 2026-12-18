@@ -276,10 +276,8 @@ from rich.text import Text
 _ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
 _pending_file_logs: list[tuple[Path, str, str]] = []
 
-
 def _strip_ansi(text: str) -> str:
     return _ANSI_ESCAPE_RE.sub("", text).strip()
-
 
 def printer_video_folder_path_info(
     new_path: Path | None = None,
@@ -309,21 +307,26 @@ def printer_video_folder_path_info(
     if not flush or not _pending_file_logs:
         return
 
-    last_folder = _pending_file_logs[-1][0]
+    folders = list(dict.fromkeys(folder for folder, _, _ in _pending_file_logs))
 
     table = Table(show_header=False, show_edge=False, box=None, padding=(0, 1))
     table.add_column("Tag", no_wrap=True)
     table.add_column("Content", no_wrap=False, overflow="ellipsis")
 
-    table.add_row(
-        Text("SAVE TO", style="yellow"),
-        Text(str(last_folder), style="cyan"),
-    )
-    for _, tag_label, fname in _pending_file_logs:
+    for i, folder in enumerate(folders):
+        if i:
+            table.add_row(Text(""), Text(""))
         table.add_row(
-            Text(f"  {tag_label}", style="bright_magenta"),
-            Text(f"➥ {fname}", style="aquamarine1"),
+            Text("SAVE TO", style="yellow"),
+            Text(str(folder), style="cyan"),
         )
+        for folder_key, tag_label, fname in _pending_file_logs:
+            if folder_key != folder:
+                continue
+            table.add_row(
+                Text(f"  {tag_label}", style="bright_magenta"),
+                Text(f"➥ {fname}", style="aquamarine1"),
+            )
 
     panel = Panel(
         table,
@@ -334,7 +337,6 @@ def printer_video_folder_path_info(
     )
     Console().print(panel)
     _pending_file_logs.clear()
-
 
 async def resolve_conflict_path(input_path: Path | str) -> Path:
     path = Path(input_path) if not isinstance(input_path, Path) else input_path
