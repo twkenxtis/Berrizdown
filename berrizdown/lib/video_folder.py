@@ -196,7 +196,8 @@ class Video_folder:
     async def rename_folder(self, full_path: Path, new_path: Path) -> None:
         try:
             await aios.rename(full_path, new_path)
-            logger.info(f"Renamed From: {full_path} To: {new_path}")
+            if paramstore.get("verbose"):
+                logger.info(f"Renamed From: {full_path} To: {new_path}")
         except Exception as e:
             logger.error(f"Rename failed: {e}")
 

@@ -270,7 +270,7 @@ def cleanup_empty_parent(folder: Path) -> None:
 def printer_video_folder_path_info(new_path: Path, video_file_name: str, TAG: str = None) -> None:
     if "Keep all segments in temp folder" in video_file_name:
         video_file_name = f"{video_file_name} → {new_path}\\temp"
-    if paramstore.get("nodl") is True:
+    if paramstore.get("nodl") is True and paramstore.get("verbose"):
         logger.info(
             f"{Color.fg('tomato')}Skip downloading MODE "
             f"{Color.fg('yellow')}[The folder may be empty]: {Color.reset()}"

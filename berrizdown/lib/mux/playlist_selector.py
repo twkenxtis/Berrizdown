@@ -79,9 +79,10 @@ class PlaylistSelector:
         if self.start_time is not None or self.end_time is not None:
             start_str: str = f"{self.start_time:.2f}s" if self.start_time is not None else "START"
             end_str: str = f"{self.end_time:.2f}s" if self.end_time is not None else "END"
-            logger.info(
-                f"{Color.fg('cyan')}Time range filter enabled: {start_str} → {end_str}. Minor segment count differences between tracks are expected due to codec alignment.{Color.reset()}"
-            )
+            if paramstore.get("verbose"):
+                logger.info(
+                    f"{Color.fg('cyan')}Time range filter enabled: {start_str} → {end_str}. Minor segment count differences between tracks are expected due to codec alignment.{Color.reset()}"
+                )
 
     def _validate_time(self, time_val: float | None, name: str) -> float | None:
         """驗證時間參數"""
@@ -134,7 +135,8 @@ class PlaylistSelector:
                 self.start_time = 0.0
             else:
                 actual_start = self.start_time
-            logger.info(f"Applying time filter: {self.start_time} → {self.end_time}")
+            if paramstore.get("verbose"):
+                logger.info(f"Applying time filter: {self.start_time} → {self.end_time}")
             
             # 分別過濾並獲取實際時間範圍
             selected_video, v_start, v_end = await self._apply_filters(selected_video, video_type)
@@ -157,7 +159,8 @@ class PlaylistSelector:
 
             self._log_filter_results(selected_video, selected_audio, actual_start, actual_end)
         else:
-            logger.info("No time filtering applied")
+            if paramstore.get("verbose"):
+                logger.info("No time filtering applied")
 
         return SelectedContent(
             video_track=selected_video,
@@ -252,7 +255,8 @@ class PlaylistSelector:
             raise ValueError(f"{track_type.value} track not found for target {target}")
 
         best: tuple = max(candidates, key=lambda x: x[2])
-        logger.info(f"Auto-select {Color.fg('sea_green')}{track_type.value}: {Color.reset()}{Color.fg('light_gray')}[{best[1].upper()}] @ {best[2] // 1000:,} kbps{Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"Auto-select {Color.fg('sea_green')}{track_type.value}: {Color.reset()}{Color.fg('light_gray')}[{best[1].upper()}] @ {best[2] // 1000:,} kbps{Color.reset()}")
         return best[0], best[1]
 
     def _gather_all(self) -> tuple[list[Any], list[str]]:
@@ -308,10 +312,11 @@ class PlaylistSelector:
             return list(sel_subs), list(sel_types)
 
         if (isinstance(c, str) and c == "all") or choice == ["all"]:
-            logger.info(
-                f"{Color.fg('sea_green')}subtitle: {Color.reset()}"
-                f"{Color.fg('light_gray')}all ({len(subs)} tracks){Color.reset()}"
-            )
+            if paramstore.get("verbose"):
+                logger.info(
+                    f"{Color.fg('sea_green')}subtitle: {Color.reset()}"
+                    f"{Color.fg('light_gray')}all ({len(subs)} tracks){Color.reset()}"
+                )
             return subs, types
 
         if isinstance(choice, list) and len(choice) > 0:
@@ -587,7 +592,8 @@ class PlaylistSelector:
         if segments:
             actual_start: float = actual_start if actual_start is not None else 0.0
             actual_end: float = actual_end if actual_end is not None else cumulative
-            logger.info(f"HLS: {len(segments)} segments ({actual_start:.2f}s → {actual_end:.2f}s, duration={actual_end - actual_start:.2f}s)")
+            if paramstore.get("verbose"):
+                logger.info(f"HLS: {len(segments)} segments ({actual_start:.2f}s → {actual_end:.2f}s, duration={actual_end - actual_start:.2f}s)")
         else:
             logger.warning("HLS: 0 segments matched time range")
 
@@ -647,7 +653,8 @@ class PlaylistSelector:
         if segments:
             actual_start: float = actual_start if actual_start is not None else segments[0].start_time
             actual_end: float = actual_end if actual_end is not None else (segments[-1].start_time + segments[-1].duration)
-            logger.info(f"MPD: {len(segments)} segments ({actual_start:.2f}s → {actual_end:.2f}s, duration={actual_end - actual_start:.2f}s)")
+            if paramstore.get("verbose"):
+                logger.info(f"MPD: {len(segments)} segments ({actual_start:.2f}s → {actual_end:.2f}s, duration={actual_end - actual_start:.2f}s)")
         else:
             logger.warning("MPD: 0 segments matched time range")
 
@@ -742,21 +749,26 @@ class PlaylistSelector:
 
         if video and hasattr(video, "segments"):
             v_count: int = len(video.segments)
-            logger.info(f"Video: {v_count} segments selected")
+            if paramstore.get("verbose"):
+                logger.info(f"Video: {v_count} segments selected")
 
         if audio and hasattr(audio, "segments"):
             a_count: int = len(audio.segments)
-            logger.info(f"Audio: {a_count} segments selected")
+            if paramstore.get("verbose"):
+                logger.info(f"Audio: {a_count} segments selected")
 
         if start is not None and end is not None:
-            logger.info(f"Time range: {start:.2f}s → {end:.2f}s (duration: {end - start:.2f}s)")
+            if paramstore.get("verbose"):
+                logger.info(f"Time range: {start:.2f}s → {end:.2f}s (duration: {end - start:.2f}s)")
 
         if v_count > 0 and a_count > 0:
             diff: int = abs(v_count - a_count)
             if diff > 0:
-                logger.info(f"{Color.fg('yellow')}Segment count difference: Video={v_count}, Audio={a_count} (±{diff} segments due to codec alignment, this is normal){Color.reset()}")
+                if paramstore.get("verbose"):
+                    logger.info(f"{Color.fg('yellow')}Segment count difference: Video={v_count}, Audio={a_count} (±{diff} segments due to codec alignment, this is normal){Color.reset()}")
             else:
-                logger.info(f"{Color.fg('green')}Segment counts match perfectly{Color.reset()}")
+                if paramstore.get("verbose"):
+                    logger.info(f"{Color.fg('green')}Segment counts match perfectly{Color.reset()}")
 
     def print_parsed_content(self):
         console: Console = Console(width=120)
@@ -766,7 +778,7 @@ class PlaylistSelector:
                 self._print_source_content(console, source)
 
         for line in capture.get().split("\n"):
-            if line.strip():
+            if line.strip() and paramstore.get("verbose"):
                 logger.info(line)
 
     def _print_overview(self, console: Console):

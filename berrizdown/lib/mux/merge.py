@@ -6,6 +6,7 @@ from rich.progress import BarColumn, DownloadColumn, Progress, SpinnerColumn, Te
 
 from berrizdown.lib.path import Path
 from berrizdown.lib.load_yaml_config import CFG
+from berrizdown.static.parameter import paramstore
 from berrizdown.static.color import Color
 from berrizdown.unit.handle.handle_log import setup_logging
 
@@ -24,8 +25,8 @@ class MERGE:
         try:
             async with aiofiles.open(subtitle_path, mode='w', encoding='utf-8') as f:
                 await f.write(subtitle_str)
-            
-            logger.info(f"{Color.fg('light_gray')}{track_language} {Color.fg('sienna')}save to: {Color.fg('ash_gray')}{subtitle_path}{Color.reset()}")
+            if paramstore.get("verbose"):
+                logger.info(f"{Color.fg('light_gray')}{track_language} {Color.fg('sienna')}save to: {Color.fg('ash_gray')}{subtitle_path}{Color.reset()}")
             return True
         except Exception as e:
             logger.error(f"{track_language} failed: {str(e)}")
@@ -101,7 +102,8 @@ class MERGE:
                         return False
 
             shutil.rmtree(temp_dir, ignore_errors=True)
-            logger.info(f"{Color.fg('light_gray')}{track_type} {Color.fg('sienna')}Merger completed: {Color.fg('ash_gray')}{output_file}{Color.reset()}")
+            if paramstore.get("verbose"):
+                logger.info(f"{Color.fg('light_gray')}{track_type} {Color.fg('sienna')}Merger completed: {Color.fg('ash_gray')}{output_file}{Color.reset()}")
             return True
 
         except Exception as e:
