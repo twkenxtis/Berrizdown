@@ -207,7 +207,7 @@ class ConfigLoader:
                 "required": True,
             },
             "decryption-engine": {
-                "default": "SHAKA_PACKAGER",
+                "default": "pydecrypt",
                 "allowed": None,  # Custom validation via normalize
             },
         }
@@ -764,6 +764,9 @@ def tools_check() -> None:
     if CFG["Container"]["decryption-engine"] == "mp4decrypt":
         tools.pop("packager", None)
     elif CFG["Container"]["decryption-engine"] == "SHAKA_PACKAGER":
+        tools.pop("mp4decrypt", None)
+    elif CFG["Container"]["decryption-engine"] == "pydecrypt":
+        tools.pop("packager", None)
         tools.pop("mp4decrypt", None)
 
     missing = {name: path for name, path in tools.items() if not os.path.exists(path)}
