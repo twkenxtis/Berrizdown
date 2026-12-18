@@ -33,7 +33,8 @@ class CleanFiles:
                     paramstore.get("keep-subs") is not True and paramstore.get("subs_only") is not True:
                     try:
                         for lang in self.dl_obj.__dict__.get("subtitle"):
-                            logger.info(f"Removed subtitle file: {Color.fg('mist')}{self.dl_obj.__dict__.get("subtitle").get(lang)}{Color.reset()}")
+                            if paramstore.get("verbose"):
+                                logger.info(f"Removed subtitle file: {Color.fg('mist')}{self.dl_obj.__dict__.get("subtitle").get(lang)}{Color.reset()}")
                             self.dl_obj.__dict__.get("subtitle").get(lang).unlink()
                     except Exception as e:
                         logger.error(f"Error removing subtitle file: {e}")
@@ -54,9 +55,11 @@ class CleanFiles:
             for fp in file_paths:
                 try:
                     await asyncio.to_thread(fp.unlink)
-                    logger.info(f"Removed file: {Color.fg('mist')}{fp}{Color.reset()}")
+                    if paramstore.get("verbose"):
+                        logger.info(f"Removed file: {Color.fg('mist')}{fp}{Color.reset()}")
                 except FileNotFoundError:
-                    logger.info(f"File not found, skipping: {fp}")
+                    if paramstore.get("verbose"):
+                        logger.info(f"File not found, skipping: {fp}")
                 except Exception as e:
                     logger.error(f"Error removing file {fp}: {e}")
                     
@@ -68,8 +71,10 @@ class CleanFiles:
                         
                     try:
                         await asyncio.to_thread(shutil.rmtree, dir_path)
-                        logger.info(f"Force-removed directory: {Color.fg('mist')}{dir_path}{Color.reset()}")
+                        if paramstore.get("verbose"):
+                            logger.info(f"Force-removed directory: {Color.fg('mist')}{dir_path}{Color.reset()}")
                     except FileNotFoundError:
-                        logger.info(f"Directory not found, skipping: {dir_path}")
+                        if paramstore.get("verbose"):
+                            logger.info(f"Directory not found, skipping: {dir_path}")
                     except Exception as e:
                         logger.error(f"Error force-removing directory {dir_path}: {e}")

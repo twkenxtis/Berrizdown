@@ -358,11 +358,12 @@ class MediaDownloader:
                 logger.error(f"{track_type} initialization file download failed")
                 return False
 
-        logger.info(
-            f"{Color.fg('light_gray')}Start downloading{Color.reset()} "
-            f"{Color.bg('cyan')}{track_type}{Color.reset()} track: "
-            f"{Color.fg('cyan')}{track.id}{Color.reset()}"
-        )
+        if paramstore.get("verbose"):
+            logger.info(
+                f"{Color.fg('light_gray')}Start downloading{Color.reset()} "
+                f"{Color.bg('cyan')}{track_type}{Color.reset()} track: "
+                f"{Color.fg('cyan')}{track.id}{Color.reset()}"
+            )
 
         if track.segment_urls:
             return await self.batch_download_segments(

@@ -235,7 +235,8 @@ class FFmpegMuxer:
                     if result.returncode != 0:
                         logger.error(f"mkvmerge multiplexing failed:\n{result}")
                         return False
-                    logger.info(f"{Color.fg('gray')}Mixed flow completed: {self.temp_mux_path}{Color.reset()}")
+                    if paramstore.get("verbose"):
+                        logger.info(f"{Color.fg('gray')}Mixed flow completed: {self.temp_mux_path}{Color.reset()}")
                     return True
                 except Exception as e:
                     logger.error(f"mkvmerge mixing error: {str(e)}")

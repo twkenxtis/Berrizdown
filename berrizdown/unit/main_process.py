@@ -129,12 +129,13 @@ class MediaProcessor:
     def print_process_items(self, media_ids: list[Any], item_name: str) -> None:
         display: list[tuple[str, str]] = media_ids if len(media_ids) < 14 else media_ids[-13:]
         suffix: str = "" if len(media_ids) < 14 else " ..."
-        logger.info(
-            f"{Color.fg('light_gray')}Processing {item_name} IDs:{Color.reset()} "
-            f"{Color.fg('periwinkle')}{display}{suffix}{Color.reset()} "
-            f"{Color.fg('light_gray')}Count:{Color.reset()} "
-            f"{Color.fg('spring_green')}{len(media_ids)}{Color.reset()}"
-        )
+        if paramstore.get("verbose"):
+            logger.info(
+                f"{Color.fg('light_gray')}Processing {item_name} IDs:{Color.reset()} "
+                f"{Color.fg('periwinkle')}{display}{suffix}{Color.reset()} "
+                f"{Color.fg('light_gray')}Count:{Color.reset()} "
+                f"{Color.fg('spring_green')}{len(media_ids)}{Color.reset()}"
+            )
 
     def add_to_duplicate(self, ids: list[Any]) -> None:
         for media_id in ids:
