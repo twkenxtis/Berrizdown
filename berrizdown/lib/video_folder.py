@@ -29,7 +29,6 @@ class Video_folder:
         self.media_id: UUID | None = public_info.media_id
         self.dl_obj: object = dl_obj
         self.decryption_key: list[str] = decryption_key
-
         self._public_info: PublicInfo = public_info
 
     @cached_property
@@ -191,7 +190,7 @@ class Video_folder:
         return True
 
     async def _delete_temp_if_needed(self, full_path: Path, mux_bool_status: bool) -> None:
-        if mux_bool_status is True:
+        if mux_bool_status is True and not paramstore.get("skip_merge"):
             await self.del_temp_folder(full_path)
 
     async def rename_folder(self, full_path: Path, new_path: Path) -> None:
