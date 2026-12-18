@@ -354,13 +354,13 @@ class BerrizAPIClient:
     ) -> dict[str, Any] | None:
         if e.status in (401, 403):
             if e.status == 403 and "svc-api.berriz.in/service/v1/translate/" in url:
-                logger.info(
-                    f"Translate API is often got speed limit error "
-                    f"{Color.bg('tan')}{Color.fg('ruby')}403{Color.bg('tan')} on {Color.reset()}"
-                    f"{Color.fg('orange')} translate endpoint, {Color.reset()}"
-                    f"{Color.fg('khaki')}abandoning request: {Color.reset()}"
-                    f"{Color.fg('bright_gray')} {url}{Color.reset()}"
-                )
+                # logger.info(
+                #     f"Translate API is often got speed limit error "
+                #     f"{Color.bg('tan')}{Color.fg('ruby')}403{Color.bg('tan')} on {Color.reset()}"
+                #     f"{Color.fg('orange')} translate endpoint, {Color.reset()}"
+                #     f"{Color.fg('khaki')}abandoning request: {Color.reset()}"
+                #     f"{Color.fg('bright_gray')} {url}{Color.reset()}"
+                # )
                 return {}
 
             else:

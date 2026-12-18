@@ -229,4 +229,5 @@ class RunNotice:
         custom_community_name: str,
         community_name: str,
     ) -> None:
-        logger.info(f"{Color.fg('magenta')}{notice_media['safe_title']} {Color.fg('cyan')}{custom_community_name or community_name} {Color.fg('gray')}{notice_media['notice_list']['mediaId']}{Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"{Color.fg('magenta')}{notice_media['safe_title']} {Color.fg('cyan')}{custom_community_name or community_name} {Color.fg('gray')}{notice_media['notice_list']['mediaId']}{Color.reset()}")
