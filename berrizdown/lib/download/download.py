@@ -315,7 +315,13 @@ class MediaDownloader:
         result: bool = await MERGE.save_subtitle(track.language, subtitle_str, subtitle_path)
 
         if result:
-            self.dl_obj.subtitle[track.language] = subtitle_path
+            # 如果使用者使用--ss --to字幕軌道拆分下合併完才能得知實際的字幕是否存在
+            # 如果實際下載後字幕檔位元組為零, 則不添加到成功的self.dl.obj.subtitle字典中
+            try:
+                if subtitle_path.stat().st_size > 0:
+                    self.dl_obj.subtitle[track.language] = subtitle_path
+            except OSError:
+                pass
 
         return result
 
