@@ -76,8 +76,6 @@ async def get_clear_key(wv_pssh: str, pr_pssh: str, acquirelicenseassertion_inpu
         wv_device_path = str(final_path)
         pssh_input: str = wv_pssh
     if drm_type == "http_api":
-        if test_setting("widevine") is False:
-            return None
         pssh_input: tuple[str, str] = (wv_pssh, pr_pssh)
 
     drm: DRM_Client = drm_choese(drm_type, prd_device_path, wv_device_path)
