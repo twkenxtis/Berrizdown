@@ -267,19 +267,73 @@ def cleanup_empty_parent(folder: Path) -> None:
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def printer_video_folder_path_info(new_path: Path, video_file_name: str, TAG: str = None) -> None:
-    if "Keep all segments in temp folder" in video_file_name:
-        video_file_name = f"{video_file_name} → {new_path}\\temp"
-    if paramstore.get("nodl") is True and paramstore.get("verbose"):
-        logger.info(
-            f"{Color.fg('tomato')}Skip downloading MODE "
-            f"{Color.fg('yellow')}[The folder may be empty]: {Color.reset()}"
-            f"{Color.fg('spring_aqua')}{Path(new_path)}\n　➥ {Color.fg('aquamarine')}{video_file_name}{Color.reset()}"
+from rich import box
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+
+_ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
+_pending_file_logs: list[tuple[Path, str, str]] = []
+
+
+def _strip_ansi(text: str) -> str:
+    return _ANSI_ESCAPE_RE.sub("", text).strip()
+
+
+def printer_video_folder_path_info(
+    new_path: Path | None = None,
+    video_file_name: str | None = None,
+    TAG: str | None = None,
+    flush: bool = False,
+) -> None:
+    if new_path is not None and video_file_name is not None:
+        normalized_path = Path(new_path)
+        display_name = video_file_name
+        if "Keep all segments in temp folder" in display_name:
+            display_name = f"{display_name} → {normalized_path}\\temp"
+
+        if paramstore.get("nodl") is True and paramstore.get("verbose"):
+            logger.info(
+                f"{Color.fg('tomato')}Skip downloading MODE "
+                f"{Color.fg('yellow')}[The folder may be empty]: {Color.reset()}"
+                f"{Color.fg('spring_aqua')}{normalized_path}\n ➥ {Color.fg('aquamarine')}{display_name}{Color.reset()}"
+            )
+            if not flush:
+                return
+        else:
+            folder_key = normalized_path.parent if normalized_path.suffix else normalized_path
+            tag_label = _strip_ansi(TAG) if TAG is not None else "FILE"
+            _pending_file_logs.append((folder_key, tag_label, display_name))
+
+    if not flush or not _pending_file_logs:
+        return
+
+    last_folder = _pending_file_logs[-1][0]
+
+    table = Table(show_header=False, show_edge=False, box=None, padding=(0, 1))
+    table.add_column("Tag", no_wrap=True)
+    table.add_column("Content", no_wrap=False, overflow="ellipsis")
+
+    table.add_row(
+        Text("SAVE TO", style="yellow"),
+        Text(str(last_folder), style="cyan"),
+    )
+    for _, tag_label, fname in _pending_file_logs:
+        table.add_row(
+            Text(f"  {tag_label}", style="bright_magenta"),
+            Text(f"➥ {fname}", style="aquamarine1"),
         )
-    else:
-        if TAG is None:
-            TAG = f"{Color.fg('bright_magenta')}FILE {Color.reset()}"
-        logger.info(f"{TAG}{Color.fg('yellow')}save to {Color.reset()}{Color.fg('spring_aqua')}{Path(new_path)}\n　➥ {Color.fg('aquamarine')}{video_file_name}{Color.reset()}")
+
+    panel = Panel(
+        table,
+        box=box.ROUNDED,
+        border_style="bright_blue",
+        padding=(0, 1),
+        expand=True,
+    )
+    Console().print(panel)
+    _pending_file_logs.clear()
 
 
 async def resolve_conflict_path(input_path: Path | str) -> Path:

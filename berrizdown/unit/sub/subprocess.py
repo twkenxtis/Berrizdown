@@ -2,22 +2,55 @@ import io
 import struct
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 import pysubs2
 
 from berrizdown.lib.__init__ import printer_video_folder_path_info
-from berrizdown.static.color import Color
-from berrizdown.static.parameter import paramstore
-from berrizdown.lib.path import Path
-from berrizdown.unit.sub.webvtt import merge_segmented_webvtt
 from berrizdown.lib.mux.parse_hls import HLSSubTrack
 from berrizdown.lib.mux.parse_mpd import SubtitleTrack
+from berrizdown.lib.path import Path
+from berrizdown.lib.processbar.processbar import MultiTrackProgressManager, ProgressBar
+from berrizdown.static.color import Color
+from berrizdown.static.parameter import paramstore
 from berrizdown.unit.handle.handle_log import setup_logging
-
-from rich.progress import TaskID, track, Progress
-
+from berrizdown.unit.sub.webvtt import merge_segmented_webvtt
 
 logger = setup_logging("subprocess", "periwinkle")
+
+
+@dataclass
+class _SubtitleProgressGuard:
+    bar: ProgressBar
+    total_steps: int
+    owns_live: bool
+
+    def __enter__(self) -> ProgressBar:
+        return self.bar
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        self.bar.total = max(1, self.total_steps)
+        self.bar.update(progress=self.bar.total)
+        manager = self.bar.manager
+        if manager is not None:
+            manager.update(force=True)
+            if self.owns_live:
+                manager.stop()
+
+
+def _open_subtitle_progress(track_language: str, total: int) -> _SubtitleProgressGuard:
+    manager = MultiTrackProgressManager()
+    had_live = manager.live is not None
+    steps = max(1, total)
+    bar = manager.create_subtitle_progress_bar(
+        track_language=track_language,
+        total=steps,
+        video_duration="",
+        auto_start=True,
+    )
+    owns_live = (not had_live) and (manager.live is not None)
+    return _SubtitleProgressGuard(bar=bar, total_steps=steps, owns_live=owns_live)
+
 
 class SubtitleProcessor:
     def __init__(
@@ -38,20 +71,21 @@ class SubtitleProcessor:
 
     def merge_vtt_from_path_list(self) -> str:
         raw_parts: list[str] = []
+        total_steps = max(1, len(self.segments))
 
-        for p in track(self.segments, description=f"　[cyan]{self.track.language} [blue]subtitle[/blue]"):
-            if p.exists():
-                content = p.read_text(encoding="utf-8").strip()
-                if content:
-                    raw_parts.append(content)
-            else:
-                logger.error(f"{Color.fg('red')}Warning: Segment file {p} does not exist.{Color.reset()}")
-                raise FileNotFoundError(f"Segment file {p} does not exist.")
+        with _open_subtitle_progress(self.track.language, total_steps) as bar:
+            for idx, p in enumerate(self.segments, start=1):
+                if p.exists():
+                    content = p.read_text(encoding="utf-8").strip()
+                    if content:
+                        raw_parts.append(content)
+                    bar.update(progress=idx)
+                else:
+                    logger.error(f"{Color.fg('red')}Warning: Segment file {p} does not exist.{Color.reset()}")
+                    raise FileNotFoundError(f"Segment file {p} does not exist.")
 
         full_vtt_raw: str = "\n\n".join(raw_parts)
-
         merged_vtt_string: str = merge_segmented_webvtt(full_vtt_raw)
-
         return merged_vtt_string
 
     def webvtt2srt(self, vtt_content: str) -> str:
@@ -84,20 +118,22 @@ class SubtitleProcessor:
             return merge_srt
         else:
             raise ValueError(f"Unsupported subtitle type: {sub_type}")
-    
+
     @staticmethod
     def print_subtitle_info(subtitle_content: object) -> None:
         for lang in subtitle_content.subtitle:
             printer_video_folder_path_info(
                 subtitle_content.subtitle.get(lang),
                 subtitle_content.subtitle.get(lang).name,
-                f"{Color.fg('light_amber')}Subtitle {Color.reset()}"
+                f"{Color.fg('light_amber')}Subtitle {Color.reset()}",
             )
+
 
 class STPPSubtitleExtractor:
     """
     將 STPP 格式的 init + segments 轉換為 TTML 或 SRT 字串
     """
+
     def __init__(self, track: HLSSubTrack | SubtitleTrack, segments: list[Path], init_path: Path) -> None:
         self.track: HLSSubTrack | SubtitleTrack = track
         self.segments: list[Path] = segments
@@ -109,25 +145,24 @@ class STPPSubtitleExtractor:
             raise FileNotFoundError(f"No segment files found：{self.segments}")
         if not self.init_path.exists():
             raise FileNotFoundError(f"Init file {self.init_path} does not exist.")
-        
+
         buffer: io.BytesIO = io.BytesIO()
+        total_steps = len(self.segments) + 1
+        completed = 0
 
-        with Progress() as progress:
-            task: TaskID = progress.add_task(
-                description=f"　[cyan]{self.track.language} [blue]subtitle[/blue]",
-                total=len(self.segments) + 1
-            )
-
+        with _open_subtitle_progress(self.track.language, total_steps) as bar:
             # 先寫入 init.mp4
             with self.init_path.open("rb") as f:
                 buffer.write(f.read())
-            progress.update(task, advance=1)
+            completed += 1
+            bar.update(progress=completed)
 
             # 依序寫入所有剩餘切片
             for seg in self.segments:
                 with seg.open("rb") as f:
                     buffer.write(f.read())
-                progress.update(task, advance=1)
+                completed += 1
+                bar.update(progress=completed)
 
         buffer.seek(0)
         return buffer

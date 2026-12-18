@@ -9,6 +9,11 @@ from rich.text import Text
 BarMode = Literal["download", "merge", "subtitle"]
 
 
+def _is_subtitle_track(track_type: str) -> bool:
+    normalized = track_type.strip().lower()
+    return normalized == "subtitle" or normalized.endswith(" subtitle") or normalized.endswith("_subtitle")
+
+
 class MultiTrackProgressManager:
     _instance: Optional["MultiTrackProgressManager"] = None
 
@@ -33,12 +38,67 @@ class MultiTrackProgressManager:
         self.progress_bars[track_type] = progress_bar
         return progress_bar
 
+    def create_merge_progress_bar(
+        self,
+        track_type: str,
+        total_bytes: int,
+        video_duration: str = "",
+    ) -> Optional["ProgressBar"]:
+        """為非字幕軌道建立獨立的 merge 進度條，不覆蓋既有下載列"""
+        if _is_subtitle_track(track_type):
+            return None
+
+        merge_key = f"{track_type.strip()} merging"
+        progress_bar = ProgressBar(
+            total=max(1, total_bytes),
+            video_duration=video_duration,
+            prefix=merge_key,
+            manager=self,
+        )
+        progress_bar.mode = "merge"
+        progress_bar.total_size_mb = total_bytes / (1024 * 1024)
+        progress_bar.downloaded_mb = 0.0
+        self.progress_bars[merge_key] = progress_bar
+        self.update(force=True)
+        return progress_bar
+
+    def create_subtitle_progress_bar(
+        self,
+        track_language: str,
+        total: int,
+        video_duration: str = "",
+        auto_start: bool = True,
+    ) -> "ProgressBar":
+        """建立字幕進度條；若 Live 尚未啟動且 auto_start=True 則自動啟動以確保顯示"""
+        sub_key = f"{track_language.strip()} subtitle"
+        progress_bar = ProgressBar(
+            total=max(1, total),
+            video_duration=video_duration,
+            prefix=sub_key,
+            manager=self,
+        )
+        progress_bar.mode = "subtitle"
+        self.progress_bars[sub_key] = progress_bar
+        if auto_start and self.live is None:
+            self.start()
+        else:
+            self.update(force=True)
+        return progress_bar
+
     def _generate_table(self) -> Table:
-        table = Table(show_header=False, show_edge=False, pad_edge=False, box=None)
-        table.add_column("Progress", no_wrap=False)
+        table = Table(show_header=False, show_edge=False, pad_edge=False, box=None, padding=(0, 0))
+        table.add_column("Label", width=ProgressBar.LABEL_WIDTH + 3, no_wrap=True)
+        table.add_column("Bar", width=ProgressBar.BAR_WIDTH, no_wrap=True)
+        table.add_column("Count", width=ProgressBar.COUNT_WIDTH, justify="right", no_wrap=True)
+        table.add_column("Sep1", width=3, no_wrap=True)
+        table.add_column("Pct", width=4, justify="right", no_wrap=True)
+        table.add_column("Sep2", width=3, no_wrap=True)
+        table.add_column("Dur", width=ProgressBar.DUR_WIDTH, no_wrap=True)
+        table.add_column("Sep3", width=3, no_wrap=True)
+        table.add_column("Time", no_wrap=True)
 
         for pb in self.progress_bars.values():
-            table.add_row(pb._generate_rich_text())
+            table.add_row(*pb._generate_row_cells())
 
         return table
 
@@ -61,11 +121,17 @@ class MultiTrackProgressManager:
         self._last_render_ts = now
         self.live.update(self._generate_table())
 
+    def reset(self) -> None:
+        """清空所有進度條並重設渲染計時器，供下一支影片或重試使用"""
+        self.remove_all_progress_bars()
+        self._last_render_ts = 0.0
+
     def stop(self):
         if self.live:
             self.update(force=True)
             self.live.stop()
             self.live = None
+        self.progress_bars.clear()
 
     def remove_all_progress_bars(self):
         """移除所有進度條"""
@@ -81,6 +147,9 @@ class ProgressBar:
     MERGE_KEYWORDS: tuple[str, ...] = ("merging", "merge", "mux")
     LABEL_WIDTH: int = 18
     BAR_WIDTH: int = 28
+    COUNT_WIDTH: int = 16
+    DUR_WIDTH: int = 14
+    DOT_SEP: str = " · "
 
     def __init__(
         self,
@@ -144,47 +213,45 @@ class ProgressBar:
         secs = elapsed % 60
         return f"{hours}:{minutes:02d}:{secs:02d}"
 
-    def _render_prefix_and_bar(self, percent: float) -> Text:
-        text = Text()
-        text.append(f"  {self.prefix:<{self.LABEL_WIDTH}} ", style="steel_blue1")
-        text.append_text(self._build_bar(percent))
-        return text
+    def _generate_row_cells(self) -> tuple[Text, Text, Text, Text, Text, Text, Text, Text, Text]:
+        percent = self._percent
+        mode = self._resolve_mode()
 
-    def _build_rich_stats(self, percent: float, is_subtitle: bool = False) -> Text:
-        stats = Text()
-        seg_style = "yellow" if not is_subtitle else "gold1"
+        label = self.prefix[: self.LABEL_WIDTH]
+        label_cell = Text(f"  {label:<{self.LABEL_WIDTH}} ", style="cyan")
+        bar_cell = self._build_bar(percent)
 
-        # 1. 數量 / 大小
-        stats.append(f" {self.current}/{self.total}", style=seg_style)
-        if self.downloaded_mb > 0 and self.total_size_mb > 0:
-            stats.append(f" ({self.downloaded_mb:.1f}/{self.total_size_mb:.1f} MB)", style="dark_sea_green3")
-        elif self.downloaded_mb > 0:
-            stats.append(f" ({self.downloaded_mb:.1f} MB)", style="dark_sea_green3")
-        elif self.total_size_mb > 0:
-            stats.append(f" (~{self.total_size_mb:.1f} MB)", style="dark_sea_green3")
+        if mode == "merge":
+            total_mb = self.total_size_mb if self.total_size_mb > 0 else self.downloaded_mb
+            current_mb = self.downloaded_mb if self.downloaded_mb > 0 else total_mb * percent
+            count_text = f"{current_mb:5.1f}/{total_mb:5.1f} MB"
+            count_cell = Text(count_text.rjust(self.COUNT_WIDTH), style="yellow")
+        else:
+            width = max(len(str(self.total)), 1)
+            count_text = f"{self.current:>{width}}/{self.total:>{width}}"
+            seg_style = "gold1" if mode == "subtitle" else "yellow"
+            count_cell = Text(count_text.rjust(self.COUNT_WIDTH), style=seg_style)
 
-        # 2. 百分比
-        stats.append(" | ", style="bright_black")
-        stats.append(f"{percent * 100:3.0f}%", style="dark_magenta")
+        sep1 = Text(self.DOT_SEP, style="bright_black")
+        pct_style = "#729C1F" if percent >= 1.0 else "magenta"
+        pct_cell = Text(f"{percent * 100:3.0f}%", style=pct_style)
 
-        # 3. 影片時長
-        if self.duration_seconds:
-            stats.append(" | ", style="bright_black")
-            stats.append(self.duration_seconds, style="purple")
+        sep2 = Text(self.DOT_SEP, style="bright_black")
+        dur_text = (self.duration_seconds or "")[: self.DUR_WIDTH].ljust(self.DUR_WIDTH)
+        dur_cell = Text(dur_text, style="purple")
 
-        # 4. 耗時 或 速率/ETA
-        stats.append(" | ", style="bright_black")
-        if percent < 1.0:
+        sep3 = Text(self.DOT_SEP, style="bright_black")
+        time_cell = Text()
+        if percent < 1.0 and mode == "download":
             parts: list[str] = []
             if self.speed_mbps > 0:
                 parts.append(f"{self.speed_mbps:.2f}MB/s")
             if self.eta_seconds > 0:
                 parts.append(f"ETA {self._format_time(self.eta_seconds)}")
-            stats.append(" ".join(parts) if parts else self._format_elapsed_hms(), style="green")
+            time_cell.append(" ".join(parts) if parts else self._format_elapsed_hms(), style="green")
         else:
-            stats.append(self._format_elapsed_hms(), style="dark_sea_green3")
+            time_cell.append(self._format_elapsed_hms(), style="dark_sea_green3")
 
-        # 5. 額外技術資訊（有值才顯示）
         extra_info: list[tuple[str, str]] = []
         if self.codec:
             extra_info.append((self.codec, "cyan"))
@@ -194,45 +261,20 @@ class ProgressBar:
             extra_info.append((f"{self.ping_ms:.0f}ms", "red"))
 
         if extra_info:
-            stats.append(" | ", style="bright_black")
+            time_cell.append(self.DOT_SEP, style="bright_black")
             for i, (info_text, style) in enumerate(extra_info):
                 if i > 0:
-                    stats.append(" ")
-                stats.append(info_text, style=style)
+                    time_cell.append(" ")
+                time_cell.append(info_text, style=style)
 
-        return stats
-
-    def _render_merge_bar(self, percent: float) -> Text:
-        text = self._render_prefix_and_bar(percent)
-        total_mb = self.total_size_mb if self.total_size_mb > 0 else self.downloaded_mb
-        current_mb = self.downloaded_mb if self.downloaded_mb > 0 else total_mb * percent
-
-        # 1. 大小 -> 2. 百分比 -> 3. 耗時
-        text.append(f" {current_mb:4.1f}/{total_mb:4.1f} MB", style="dark_sea_green3")
-        text.append(" | ", style="bright_black")
-        text.append(f"{percent * 100:3.0f}%", style="dark_magenta")
-        text.append(" | ", style="bright_black")
-        text.append(self._format_elapsed_hms(), style="dark_sea_green3")
-        return text
-
-    def _render_subtitle_bar(self, percent: float) -> Text:
-        text = self._render_prefix_and_bar(percent)
-        text.append_text(self._build_rich_stats(percent, is_subtitle=True))
-        return text
-
-    def _render_download_bar(self, percent: float) -> Text:
-        text = self._render_prefix_and_bar(percent)
-        text.append_text(self._build_rich_stats(percent, is_subtitle=False))
-        return text
+        return (label_cell, bar_cell, count_cell, sep1, pct_cell, sep2, dur_cell, sep3, time_cell)
 
     def _generate_rich_text(self) -> Text:
-        percent = self._percent
-        mode = self._resolve_mode()
-        if mode == "merge":
-            return self._render_merge_bar(percent)
-        if mode == "subtitle":
-            return self._render_subtitle_bar(percent)
-        return self._render_download_bar(percent)
+        cells = self._generate_row_cells()
+        out = Text()
+        for cell in cells:
+            out.append_text(cell)
+        return out
 
     def update(self, progress: int | None = None, download_progress: Any | None = None):
         if download_progress is not None:

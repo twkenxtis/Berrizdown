@@ -1,3 +1,4 @@
+import time
 import sys
 import requests
 
@@ -23,8 +24,8 @@ from berrizdown.unit.community.community import custom_dict, init_cm_for_main
 from berrizdown.unit.handle.handle_log import setup_logging
 
 rich.traceback.install()
-
 logger = setup_logging("core", "orange")
+timer = time.perf_counter()
 from berrizdown.static.parameter import paramstore
 
 # set account to empty string for login.py
@@ -51,6 +52,8 @@ async def init():
     await password_change_main()
     await sign_up_main()
 
+from berrizdown.lib.__init__ import printer_video_folder_path_info
+
 async def click_urls() -> None:
     urls = paramstore.get("click_urls")
     if urls:
@@ -58,14 +61,21 @@ async def click_urls() -> None:
             await request_my()
         if paramstore.get("verbose"):
             logger.info(f"{Color.bold()}{Color.bg('aluminum')}(URI Mode){Color.reset()}")
+
         await URL_Parser(urls).parser()
         results_selected_media: list[dict[tuple, str | list[str]]] = await Community_Uniqueness.group_by_community()
+
         await StartProcess(results_selected_media).process()
+
         await BAPIClient.close_session()
+
+        printer_video_folder_path_info(flush=True)
+        logger.info(f"🎉 Processed all in {Color.fg('orange')}{(lambda s: f'{int(s // 60)} min {s % 60:.2f} s' if s >= 60 else f'{s:.2f} s')(time.perf_counter() - timer)}{Color.reset()}")
         sys.exit(0)
 
 async def start():
     bool_version, version_str = version_check()
+
     if bool_version:
         logger.info(
             f"{Color.bold()}{Color.fg('gold')}[Berrizdown had new version unvailable]{Color.reset()} "
@@ -74,8 +84,10 @@ async def start():
         )
     if paramstore.get("no_cookie") is not True:
         await WEBView().allow_host()
+
     await init()
     await click_urls()
+
     GGP = group()
     if start_time() is not None and end_time() is not None and len(str(start_time())) == 0 or len(str(end_time())) == 0:
         await BAPIClient.close_session()
@@ -84,6 +96,7 @@ async def start():
             sys.exit(0)
         logger.error(f"{Color.fg('black')}argument got unknown value{Color.reset()}")
         sys.exit(0)
+
     if not community():
         if GGP == "default_group":
             logger.warning(
@@ -92,6 +105,7 @@ async def start():
                 f"{Color.fg('aquamarine')}to change group{Color.reset()} "
             )
             GGP = "ive"
+
         community_id, communityname = await BerrizCreateCommunity(await init_cm_for_main(GGP), GGP).community_id_name()
         custom_name: str | None = await custom_dict(communityname)
         logger.info(
@@ -99,7 +113,11 @@ async def start():
         )
         if paramstore.get("verbose"):
             logger.info(f"{Color.bold()}{Color.bg('aluminum')}(User Choice Mode){Color.reset()}")
+
         await Handle_Choice(community_id, communityname, custom_name, time_a, time_b).handle_choice()
+
+        printer_video_folder_path_info(flush=True)
+        logger.info(f"🎉 Processed all in {Color.fg('orange')}{(lambda s: f'{int(s // 60)} min {s % 60:.2f} s' if s >= 60 else f'{s:.2f} s')(time.perf_counter() - timer)}{Color.reset()}")
     else:
         await get_community_print()
         await BAPIClient.close_session()
