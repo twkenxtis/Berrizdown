@@ -298,6 +298,7 @@ uv run berrizdown https://berriz.in/en/jsh/live/replay/019681ce-aa41-6af0-b423-1
 | `--keep-subs`, `--keepsubs` | 將字幕封裝到MKV容器時，完成後保留字幕檔（預設：false）|
 | `--cookies` FILE | Netscape格式化的檔案讀取cookie與轉儲cookie jar |
 | `--version`, `--v` | 顯示版本 |
+| `--verbose` | 調式 |
 
 
 

@@ -71,6 +71,7 @@ def print_help() -> None:
         "--cookies FILEPATH",
         "",
         "--version, --v",
+        "--verbose",
     ]
 
     descriptions: list[str] = [
@@ -133,6 +134,7 @@ def print_help() -> None:
         "Netscape formatted file to read cookies from and dump cookie jar in",
         "",
         "Show version",
+        "verbose mode",
     ]
 
     for option, description in zip(options, descriptions):

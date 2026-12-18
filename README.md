@@ -266,6 +266,7 @@ uv run berrizdown https://berriz.in/en/jsh/live/replay/019681ce-aa41-6af0-b423-1
 | `--keep-subs`, `--keepsubs` | When subtitle mux to MKV, keep sub file after done (default: false) |
 | `--cookies` FILE | Netscape formatted file to read cookies from and dump cookie jar in |
 | `--version`, `--v` | Show version |
+| `--verbose`, | Verbose |
 
 
 
