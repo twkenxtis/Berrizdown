@@ -616,17 +616,13 @@ def main(
     from berrizdown.static.parameter import paramstore
     
     if urls:
-        paramstore._store["click_urls"] = urls
-
+            paramstore._store["click_urls"] = urls
+        
     if has_key:
         paramstore._store["key"] = True
-    else:
-        paramstore._store["key"] = False
 
     if had_nocookie:
         paramstore._store["no_cookie"] = True
-    else:
-        paramstore._store["no_cookie"] = False
 
     if clean_dl is False:
         paramstore._store["clean_dl"] = False
@@ -637,63 +633,42 @@ def main(
 
     if skip_merge:
         paramstore._store["skip_merge"] = True
-    else:
-        paramstore._store["skip_merge"] = False
 
     if skip_mux:
         paramstore._store["skip_mux"] = True
-    else:
-        paramstore._store["skip_mux"] = False
 
     if fanclub:
         paramstore._store["fanclub"] = True
-    else:
+
+    if nofanclub:
         paramstore._store["fanclub"] = False
 
     if nofanclub:
         paramstore._store["fanclub"] = False
-    else:
-        paramstore._store["fanclub"] = True
 
     if nodl:
         paramstore._store["nodl"] = True
-    else:
-        paramstore._store["nodl"] = False
-
+    
     if nojson:
         paramstore._store["nojson"] = True
-    else:
-        paramstore._store["nojson"] = False
 
     if nothumbnails:
         paramstore._store["nothumbnails"] = True
-    else:
-        paramstore._store["nothumbnails"] = False
 
     if notplaylist:
         paramstore._store["noplaylist"] = True
-    else:
-        paramstore._store["noplaylist"] = False
 
     if nohtml:
         paramstore._store["nohtml"] = True
-    else:
-        paramstore._store["nohtml"] = False
 
     if nosubfolder:
         paramstore._store["nosubfolder"] = True
-    else:
-        paramstore._store["nosubfolder"] = False
 
     if noimages:
         paramstore._store["noimages"] = True
-    else:
-        paramstore._store["noimages"] = False
 
     if novideo:
         paramstore._store["novideo"] = True
-    else:
-        paramstore._store["novideo"] = False
 
     if quality:
         paramstore._store["quality"] = quality
@@ -703,8 +678,6 @@ def main(
 
     if noaudio:
         paramstore._store["noaudio"] = True
-    else:
-        paramstore._store["noaudio"] = False
 
     if start_time:
         paramstore._store["start_time"] = start_time
@@ -714,8 +687,6 @@ def main(
 
     if get_v_list:
         paramstore._store["get_v_list"] = True
-    else:
-        paramstore._store["get_v_list"] = False
 
     if retitle:
         paramstore._store["retitle"] = retitle
@@ -725,13 +696,9 @@ def main(
 
     if cache_key:
         paramstore._store["cache_key"] = True
-    else:
-        paramstore._store["cache_key"] = False
 
     if no_cache_key:
         paramstore._store["no_cache_key"] = True
-    else:
-        paramstore._store["no_cache_key"] = False
 
     if artisid:
         paramstore._store["artisid"] = artisid
@@ -752,45 +719,31 @@ def main(
 
     if signup:
         paramstore._store["signup"] = True
-    else:
-        paramstore._store["signup"] = False
-
+        
     if change_password:
         paramstore._store["change_password"] = True
-    else:
-        paramstore._store["change_password"] = False
 
     if join_community:
         paramstore._store["join_cm"] = True
-    else:
-        paramstore._store["join_cm"] = False
 
     if leave_community:
         paramstore._store["leave_cm"] = True
-    else:
-        paramstore._store["leave_cm"] = False
 
     if savedir:
         paramstore._store["savedir"] = savedir
-
+        
     if subs_only:
         paramstore._store["subs_only"] = True
-    else:
-        paramstore._store["subs_only"] = False
-
+        
     if subs_only and no_subs:
         logger.error("Cannot use --subs-only and --no-subs together.")
         raise ValueError("Invalid args error exit")
-
+        
     if no_subs:
         paramstore._store["no_subs"] = True
-    else:
-        paramstore._store["no_subs"] = False
-
+        
     if keepsubs:
         paramstore._store["keep-subs"] = True
-    else:
-        paramstore._store["keep-subs"] = False
 
     if cookies_userinput and len(cookies_userinput) > 0:
         paramstore._store["cookies_userinput"] = cookies_userinput
