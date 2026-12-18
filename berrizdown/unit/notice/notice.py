@@ -11,6 +11,7 @@ from berrizdown.lib.__init__ import (
 )
 from berrizdown.lib.path import Path
 from berrizdown.lib.save_json_data import save_json_data
+from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.__init__ import FilenameSanitizer
@@ -163,7 +164,22 @@ class RunNotice:
         if paramstore.get("nodl") is True:
             logger.info(f"{Color.fg('light_gray')}Skip downloading{Color.reset()} {Color.fg('light_gray')}NOTICE")
 
+        total_notices = len(self.selected_media)
+        manager = MultiTrackProgressManager()
+        batch_bar = None
+        completed = 0
+        lock = asyncio.Lock()
+
+        if total_notices > 0 and paramstore.get("nodl") is not True:
+            batch_bar = manager.create_progress_bar(
+                track_type="notices",
+                total=total_notices,
+                video_duration="",
+            )
+            manager.start()
+
         async def process(index: dict[str, Any]) -> str:
+            nonlocal completed
             async with semaphore:
                 try:
                     notice_media: dict | None = await self.notice_media(index)
@@ -189,9 +205,21 @@ class RunNotice:
                 except asyncio.CancelledError:
                     await self.handle_cancel()
                     raise asyncio.CancelledError
+                finally:
+                    if batch_bar is not None:
+                        async with lock:
+                            completed += 1
+                            if "notices" not in manager.progress_bars:
+                                manager.progress_bars["notices"] = batch_bar
+                            batch_bar.update(progress=completed)
+                            manager.update(force=(completed >= total_notices))
 
-        tasks = [asyncio.create_task(process(index)) for index in self.selected_media]
-        await asyncio.gather(*tasks)
+        try:
+            tasks = [asyncio.create_task(process(index)) for index in self.selected_media]
+            await asyncio.gather(*tasks)
+        finally:
+            if batch_bar is not None:
+                manager.stop()
 
     async def notice_media(self, index: dict[str, Any]) -> dict[str, Any]:
         data = await self.get_notice_info(index, index["mediaId"], index["communityId"])

@@ -15,6 +15,7 @@ from berrizdown.lib.load_yaml_config import CFG
 from berrizdown.lib.name_metadata import fmt_dir, fmt_files, get_image_ext_basename, meta_name
 from berrizdown.lib.path import Path
 from berrizdown.lib.save_json_data import save_json_data
+from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.__init__ import FilenameSanitizer
@@ -186,10 +187,34 @@ class RUN_CMT:
         """Top Async ENTER"""
         semaphore = asyncio.Semaphore(7)
         all_folders: list[Path] = []
-        if paramstore.get("nodl") is True:
+        is_nodl = paramstore.get("nodl") is True
+        if is_nodl:
             logger.info(f"{Color.fg('light_gray')}Skip downloading{Color.reset()} {Color.fg('light_gray')}CMT")
 
+        total_cmts = len(self.selected_media)
+        manager = MultiTrackProgressManager()
+        bar_key = f"cmts_{id(self) & 0xFFFF:04x}"
+        bar = None
+        owns_live = False
+        completed = 0
+        lock = asyncio.Lock()
+
+        if total_cmts > 0 and not is_nodl:
+            had_live = manager.live is not None
+            bar = manager.create_progress_bar(
+                track_type=bar_key,
+                total=total_cmts,
+                video_duration="",
+            )
+            bar.prefix = "cmts"
+            if not had_live:
+                manager.start()
+                owns_live = manager.live is not None
+            else:
+                manager.update(force=True)
+
         async def process(index: dict[str, Any]) -> str:
+            nonlocal completed
             async with semaphore:
                 try:
                     cmt_media: dict = await self.cmt_media(index)
@@ -213,9 +238,28 @@ class RUN_CMT:
                 except asyncio.CancelledError:
                     await self.handle_cancel()
                     raise asyncio.CancelledError
+                finally:
+                    if bar is not None:
+                        async with lock:
+                            completed += 1
+                            if bar_key not in manager.progress_bars:
+                                manager.progress_bars[bar_key] = bar
+                            bar.update(progress=completed)
+                            manager.update(force=(completed >= total_cmts))
 
-        tasks = [asyncio.create_task(process(index)) for index in self.selected_media]
-        await asyncio.gather(*tasks)
+        try:
+            tasks = [asyncio.create_task(process(index)) for index in self.selected_media]
+            await asyncio.gather(*tasks)
+        finally:
+            if bar is not None:
+                bar.total = max(1, total_cmts)
+                bar.update(progress=bar.total)
+                manager.update(force=True)
+                if owns_live:
+                    manager.stop()
+                else:
+                    manager.progress_bars.pop(bar_key, None)
+                    manager.update(force=True)
 
     async def cmt_media(self, index: dict[str, Any]) -> dict[str, Any]:
         data = await self.get_cmt_info(index["contentId"])
