@@ -125,6 +125,8 @@ class BerrizAPIClient:
 
     def get_session(self) -> aiohttp.ClientSession:
         global _session
+        if _session is not None and _session.closed:
+            _session = None
         if _session is None:
             ssl_ctx = self._create_optimized_ssl_context()
             connector = aiohttp.TCPConnector(
@@ -285,7 +287,7 @@ class BerrizAPIClient:
                 await self._handle_connection_error(e, attempt, max_retries)
                 attempt += 1
             except asyncio.CancelledError:
-                await self.close_session()
+                raise
 
         logger.error(f"Retry exceeded for {url}")
         return None
@@ -856,7 +858,7 @@ class Arits(BerrizAPIClient):
         params: dict[str | int, str | int] = {
             "contentTypeCode": contentTypeCode,
             "contentId": contentId,
-            "pageSize": "999999999",
+            "pageSize": "100",
             "languageCode": "en",
         }
         url: str = f"https://svc-api.berriz.in/service/v1/comment/{community_id}/artists/{parent_seq}/replies"
