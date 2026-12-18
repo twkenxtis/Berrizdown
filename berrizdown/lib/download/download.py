@@ -461,7 +461,7 @@ class MediaDownloader:
                     f"{Color.fg('cyan')}True{Color.reset()}"
                 )
                 return False, self.dl_obj
-
+            progress_manager.reset()
             return await self.merge_all_tracks(mpd_content, track_tasks)
 
         finally:
