@@ -64,3 +64,27 @@ def meta_name(
         "tag": CFG["output_template"]["tag"],
     }
     return meta
+
+
+async def video_p2p_name(video_meta: dict, video_codec_info: dict) -> str:
+    """根據影片元數據和命名規則重新命名最終的 MP4 檔案"""
+    from berrizdown.lib.__init__ import OutputFormatter, container
+
+    filename_formact: str = CFG["output_template"]["video"]
+
+    if video_codec_info.get("video_codec"):
+        # 直式/橫式都取短邊，再吸附到標準檔位：144x256 -> 144，1080x1920 -> 1080
+        short_side = min(video_codec_info["width"], video_codec_info["height"])
+        quality = min((144, 240, 360, 480, 720, 1080, 1440, 2160), key=lambda q: abs(q - short_side))
+        video_meta["quality"] = f"{quality}p"
+        video_meta["video"] = video_codec_info["video_codec"].upper()
+    else:
+        filename_formact = filename_formact.replace(".{quality}", "").replace(".{video}", "")
+
+    if video_codec_info.get("audio_codec"):
+        channels = {1: "1.0", 2: "2.0", 6: "5.1", 8: "7.1"}.get(video_codec_info.get("channels"), "")
+        video_meta["audio"] = f"{video_codec_info['audio_codec'].upper()}{channels}"
+    else:
+        filename_formact = filename_formact.replace(".{audio}", "")
+
+    return OutputFormatter(filename_formact).format(video_meta) + f".{container}"
