@@ -77,7 +77,7 @@ class save_json_data:
     def close(self) -> None:
         self.executor.shutdown(wait=True)
 
-    async def _write_file(self, file_path: Path, content: str | bytes) -> None:
+    async def _write_file(self, file_path: Path, content: str | bytes) -> Path:
         """Write content to a file with retry logic using aiofiles."""
         mode: str = "w" if isinstance(content, str) else "wb"
         is_text_mode: bool = "b" not in mode
@@ -101,7 +101,7 @@ class save_json_data:
                 else:
                     async with aiofiles.open(resolve_file_path, mode=mode) as f:
                         await f.write(content)
-                return
+                return resolve_file_path
             except Exception as e:
                 logger.warning(f"Attempt {attempt + 1} failed for {resolve_file_path}: {e}")
                 if attempt < self.max_retries - 1:
@@ -137,11 +137,11 @@ class save_json_data:
                 try:
                     if paramstore.get("nosubfolder") is True:
                         self.output_dir = self.output_dir.parent
-                    await self._write_file(meta_data_path / f"{mpd_file_name}.mpd", raw_mpd)
+                    pp: Path = await self._write_file(meta_data_path / f"{mpd_file_name}.mpd", raw_mpd)
                     self.put_console_output(
-                        meta_data_path / f"{mpd_file_name}.mpd",
-                        f"{mpd_file_name}.mpd",
-                        f"{Color.fg('light_blue')}MPD{Color.reset()}",
+                        pp,
+                        pp.name,
+                        f"{Color.fg('yellow_ochre')}INFO Json{Color.reset()}",
                     )
                 except AttributeError as e:
                     raise ValueError("Failed to save MPD playlist") from e
@@ -156,11 +156,11 @@ class save_json_data:
                 if raw_hls is None:
                     return
                 content: str = raw_hls
-                await self._write_file(meta_data_path / f"{hls_file_name}.m3u8", content)
+                pp: Path = await self._write_file(meta_data_path / f"{hls_file_name}.m3u8", content)
                 self.put_console_output(
-                    meta_data_path / f"{hls_file_name}.m3u8",
-                    f"{hls_file_name}.m3u8",
-                    f"{Color.fg('magenta_pink')}M3U8{Color.reset()}",
+                    pp,
+                    pp.name,
+                    f"{Color.fg('yellow_ochre')}INFO Json{Color.reset()}",
                 )
 
     async def play_list_to_folder(self, raw_play_list: object) -> None:
@@ -174,11 +174,11 @@ class save_json_data:
                 try:
                     json_bytes: bytes = orjson.dumps(raw_play_list, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS)
                     json_file_name, meta_data_path = self.play_list_meta(CFG["output_template"]["json_file_name"])
-                    await self._write_file(meta_data_path / f"{json_file_name}_meta.json", json_bytes)
+                    pp: Path = await self._write_file(meta_data_path / f"{json_file_name}_meta.json", json_bytes)
                     self.put_console_output(
-                        meta_data_path / f"{json_file_name}_meta.json",
-                        f"{json_file_name}_meta.json",
-                        f"{Color.fg('blush')}META Json{Color.reset()}",
+                        pp,
+                        pp.name,
+                        f"{Color.fg('yellow_ochre')}INFO Json{Color.reset()}",
                     )
                 except orjson.JSONEncodeError as e:
                     if paramstore.get("mpd_video") is True:
@@ -196,10 +196,10 @@ class save_json_data:
                     option=orjson.OPT_INDENT_2 | orjson.OPT_NON_STR_KEYS,
                 )
                 json_file_name, meta_data_path = self.play_list_meta(CFG["output_template"]["json_file_name"])
-                await self._write_file(meta_data_path / f"{json_file_name}_info.json", serialized)
+                pp: Path = await self._write_file(meta_data_path / f"{json_file_name}_info.json", serialized)
                 self.put_console_output(
-                    meta_data_path / f"{json_file_name}_info.json",
-                    f"{json_file_name}_info.json",
+                    pp,
+                    pp.name,
                     f"{Color.fg('yellow_ochre')}INFO Json{Color.reset()}",
                 )
 
@@ -224,7 +224,7 @@ class save_json_data:
                         await f.write(response)
                     self.put_console_output(
                         save_path,
-                        output_thumbnail_name,
+                        save_path.name,
                         f"{Color.fg('light_mint')}Thumbnail{Color.reset()}",
                     )
                 except Exception as e:
