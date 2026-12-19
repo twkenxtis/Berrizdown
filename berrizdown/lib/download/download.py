@@ -609,37 +609,41 @@ class Start_Download_Queue:
             dl_obj = await self.start_request_download(output_dir, playlist_content, savejsondata)
             self.dl_obj: DownloadObjection = dl_obj
 
-            stack = [
-                v for k, v in self.dl_obj.__dict__.items()
-                if k != "task_info"
-                and not (k == "subtitle" and paramstore.get("subs_only") is True)
-            ]
+            stack = [v for k, v in self.dl_obj.__dict__.items() if k != "task_info" and str(v) != "."]
 
             video_file_name: str = await video_p2p_name(video_meta, self.get_media_info(stack))
+            video_file_path: Path = await resolve_conflict_path(Path(output_dir) / video_file_name)
 
-            muxer: FFmpegMuxer = FFmpegMuxer(Path(output_dir) / video_file_name, self.playback_info.is_drm, self.dl_obj, self.decryption_key)
+            muxer: FFmpegMuxer = FFmpegMuxer(video_file_path, self.playback_info.is_drm, self.dl_obj, self.decryption_key)
             if not await muxer.mux_main() and not (paramstore.get("skip_merge") or paramstore.get("skip_mux")):
                 raise RuntimeError("Mux Fail")
 
             if any(paramstore.get(k) for k in ("skip_merge", "skip_mux", "no_key_drm")):
                 self.put_console_output(
-                    Path(output_dir) / video_file_name,
+                    video_file_path,
                     str(stack),
                     f"{Color.fg('light_mint')}Save-to-dir {Color.reset()}",
                 )
             else:
+                folders = set()
                 while stack:
                     match stack.pop():
-                        case Path() as p:
-                            # shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
-                            print(f"將刪除: {p}") if p.is_dir() else print(f"將刪除檔案: {p}")
+                        case Path() as p if p.name:
+                            if p.parent.name in {"subtitle", "video", "audio"}:
+                                folders.add(p.parent)
+                            folders.update(p.parent / name for name in ("subtitle", "video", "audio") if (p.parent / name).is_dir())
+                            shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
                         case dict() as d:
                             stack += d.values()
                         case list() | tuple() | set() as c:
                             stack += c
+
+                for folder in folders:
+                    shutil.rmtree(folder, ignore_errors=True)
+
                 self.put_console_output(
-                    Path(output_dir) / video_file_name,
-                    video_file_name,
+                    video_file_path,
+                    video_file_path.name,
                     f"{Color.fg('light_mint')}Video {Color.reset()}",
                 )
         else:
