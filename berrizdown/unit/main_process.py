@@ -98,13 +98,14 @@ class MediaProcessor:
     selected_media: dict[str, Any]
     community_id: int
     community_name: str
+    custom_community_name: str
 
     store: UUIDSetStore = field(default_factory=UUIDSetStore)
     _img_downloader: IMGmediaDownloader = field(init=False)
     _media_processors: dict[str, ProcessorFunc] = field(init=False)
 
     def __post_init__(self) -> None:
-        self._img_downloader = IMGmediaDownloader(self.community_id, self.community_name)
+        self._img_downloader = IMGmediaDownloader(self.community_id, self.community_name, self.custom_community_name)
         self._media_processors: dict[str, ProcessorFunc] = {
             "VOD": self._process_vod_items,
             "LIVE": self._process_vod_items,
@@ -161,7 +162,7 @@ class MediaProcessor:
                 tasks = [
                     asyncio.create_task(
                         BerrizProcessor(
-                            media_id, media_type, self.selected_media, self.community_name
+                            media_id, media_type, self.selected_media, self.community_name, self.custom_community_name
                         ).run()
                     )
                     for media_id, media_type in media_idntype
@@ -177,7 +178,7 @@ class MediaProcessor:
                         continue
                     if await self.cookie_check(media_idntype):
                         await BerrizProcessor(
-                            media_id, media_type, self.selected_media, self.community_name
+                            media_id, media_type, self.selected_media, self.community_name, self.custom_community_name
                         ).run()
                 if video_dup is False:
                     self.add_to_duplicate(media_id_list)
@@ -190,19 +191,19 @@ class MediaProcessor:
 
     async def _process_post_items(self, post_ids: list[str]) -> None:
         self.print_process_items(post_ids, "Post")
-        await Run_Post_dl(self.selected_media["post"], self.community_name).run_post_dl()
+        await Run_Post_dl(self.selected_media["post"], self.community_name, self.custom_community_name).run_post_dl()
         if post_dup is False:
             self.add_to_duplicate(post_ids)
 
     async def _process_notice_items(self, notice_ids: list[str]) -> None:
         self.print_process_items(notice_ids, "Notice")
-        await RunNotice(self.selected_media["notice"], self.community_name).run_notice_dl()
+        await RunNotice(self.selected_media["notice"], self.community_name, self.custom_community_name).run_notice_dl()
         if notice_dup is False:
             self.add_to_duplicate(notice_ids)
 
     async def _process_cmt_items(self, cmt_ids: list[str]) -> None:
         self.print_process_items(cmt_ids, "CMT")
-        await RUN_CMT(self.selected_media["cmt"], self.community_name).run_cmt_dl()
+        await RUN_CMT(self.selected_media["cmt"], self.community_name, self.custom_community_name).run_cmt_dl()
         if cmt_dup is False:
             self.add_to_duplicate(cmt_ids)
 

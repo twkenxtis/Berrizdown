@@ -948,9 +948,8 @@ class Community_Uniqueness:
         result = []
 
         for cid, srcs in community_groups.items():
-            cm_name: str = await get_community(cid)
-            custom_cm_name: str = await custom_dict(cm_name)
-            result.append({(cid, cm_name, custom_cm_name): srcs})
+            cm_dict: dict | None = await custom_dict(cid)
+            result.append({(cm_dict["communityId"], cm_dict["communityKey"], cm_dict["name"]): srcs})
         """return is single List[Dict]"""
         selected_media_list.photo_list = []
         selected_media_list.post_list = []

@@ -70,15 +70,13 @@ class MainProcessor:
         total: int,
         custom_community_name: str,
         community_name: str,
-        input_community_name: str,
         cmt_meta: dict[str, str],
     ):
         self.index: dict[str, Any] = index
         self._cmt_media: dict = cmt_media
         self.folder_path: Path = Path(folder)
-        self._custom_community_name: str = custom_community_name or community_name
-        self._community_name: str = community_name or input_community_name
-        self._input_community_name: str = input_community_name or community_name
+        self._custom_community_name: str = custom_community_name
+        self._community_name: str = community_name
         self.total: int = total
         self.cmt_meta: dict[str, str] = cmt_meta
         self.ImageDownloader: ImageDownloader = ImageDownloader()
@@ -91,10 +89,6 @@ class MainProcessor:
     @cached_property
     def custom_community_name(self) -> str:
         return self._custom_community_name
-
-    @cached_property
-    def input_community_name(self) -> str:
-        return self._input_community_name
 
     @cached_property
     def json_file_name(self) -> str:
@@ -162,14 +156,15 @@ class MainProcessor:
 
 
 class RUN_CMT:
-    def __init__(self, selected_media: list[dict[str, Any]], input_communityname: str) -> None:
-        self.input_community_name = input_communityname
+    def __init__(self, selected_media: list[dict[str, Any]], communityname: str, custom_community_name: str) -> None:
+        self.communityname: str = communityname
+        self.custom_community_name: str = custom_community_name
         self.selected_media: list[dict[str, Any]] = selected_media
         self.folder_name = set()
 
     @cached_property
     def foldermanger(self) -> "CMTFolderManager":
-        return CMTFolderManager(self.input_community_name)
+        return CMTFolderManager(self.communityname, self.custom_community_name)
 
     @cached_property
     def fm(self) -> str:
@@ -231,7 +226,6 @@ class RUN_CMT:
                         len(self.selected_media),
                         custom_community_name,
                         community_name,
-                        self.input_community_name,
                         cmt_meta,
                     ).parse_and_download()
                     return "OK"
@@ -277,19 +271,17 @@ class RUN_CMT:
             raise asyncio.CancelledError
 
     async def folder(self, cmt_media: dict[str, Any]) -> tuple[Path, str, str, dict[str, str]]:
-        custom_community_name = await custom_dict(self.input_community_name)
         time_str: str = get_formatted_publish_date(cmt_media["publishedAt"], fmt_dir)
         artis_name: str = cmt_media["userNickname"]
-        if artis_name == custom_community_name:
+        if artis_name == self.custom_community_name:
             artis_name: str = artis_name.lower()
-        cmt_meta: dict[str, str] = meta_name(time_str, cmt_media["title"], custom_community_name, artis_name)
+        cmt_meta: dict[str, str] = meta_name(time_str, cmt_media["title"], self.custom_community_name, artis_name)
         folder_name: str = OutputFormatter(f"{CFG['donwload_dir_name']['dir_name']}").format(cmt_meta)
         folder, community_name = await self.foldermanger.create_folder(
             folder_name,
-            cmt_media["communityId"],
         )
         self.folder_path: Path = Path(folder)
-        return self.folder_path, custom_community_name, community_name, cmt_meta
+        return self.folder_path, self.custom_community_name, community_name, cmt_meta
 
     async def handle_cancel(self) -> None:
         if self.folder_path.parent.iterdir():

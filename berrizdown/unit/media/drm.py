@@ -27,7 +27,8 @@ async def start_download(
     decryption_key: list[str],
     raw_mpd: Any,
     raw_hls: str,
-    input_community_name: str,
+    community_name: str,
+    custom_community_name: str
 ) -> None:
     if playback_info.code != "0000":
         logger.info("Skip download video")
@@ -41,7 +42,8 @@ async def start_download(
                 playback_info,
                 raw_mpd,
                 raw_hls,
-                input_community_name,
+                community_name,
+                custom_community_name,
             ).run_dl()
         else:
             logger.error(f"DASH:{playback_info.dash_playback_url}, HLS:{playback_info.hls_playback_url} any url not vaild")
@@ -53,12 +55,14 @@ class BerrizProcessor:
         media_id: str,
         media_type: str,
         selected_media: SelectedMedia,
-        input_community_name: str,
+        community_name: str,
+        custom_community_name: str
     ):
         self.media_id: str = media_id
         self.media_type: str = media_type
         self.selected_media: SelectedMedia = selected_media
-        self.input_community_name: str = input_community_name
+        self.community_name: str = community_name
+        self.custom_community_name: str = custom_community_name
 
     @cached_property
     def Live(self) -> Live:
@@ -162,7 +166,8 @@ class BerrizProcessor:
                 key,
                 raw_mpd,
                 raw_hls,
-                self.input_community_name,
+                self.community_name,
+                self.custom_community_name
             )
         else:
             missing = {

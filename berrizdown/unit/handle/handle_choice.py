@@ -280,4 +280,5 @@ class Handle_Choice:
                 {key: items},
                 self.community_id,
                 self.community_name,
+                self.custom_community_name,
             ).process_media_queue(queue)

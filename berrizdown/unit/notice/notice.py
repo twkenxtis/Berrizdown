@@ -36,11 +36,9 @@ class MainProcessor:
         total: int,
         custom_community_name: str,
         community_name: str,
-        input_community_name: str,
     ):
         self._community_name: str = community_name
         self._custom_community_name: str = custom_community_name
-        self._input_community_name: str = input_community_name
         self._notice_media = notice_media
         self.folder_path: Path = Path(folder)
         self.total = total
@@ -58,12 +56,8 @@ class MainProcessor:
         return self._custom_community_name or self._community_name
 
     @cached_property
-    def input_community_name(self) -> str:
-        return self._input_community_name
-
-    @cached_property
     def FDTF(self) -> "File_date_time_formact":
-        return File_date_time_formact(self.fetcher, "NOTICE", self.community_name, self.input_community_name)
+        return File_date_time_formact(self.fetcher, "NOTICE", self.community_name)
 
     @cached_property
     def json_file_name(self) -> str:
@@ -148,14 +142,15 @@ class MainProcessor:
 
 
 class RunNotice:
-    def __init__(self, selected_media: list[dict], input_communityname: str):
-        self.input_community_name = input_communityname
+    def __init__(self, selected_media: list[dict], communityname: str, custom_community_name: str):
+        self.communityname: str = communityname
+        self.custom_community_name: str = custom_community_name
         self.selected_media: list[dict[str, Any]] = selected_media
         self.folder_name = set()
 
     @cached_property
     def folder_manager(self) -> NOTICEFolderManager:
-        return NOTICEFolderManager(self.input_community_name)
+        return NOTICEFolderManager(self.communityname, self.custom_community_name)
 
     async def run_notice_dl(self) -> None:
         """Top Async ENTER"""

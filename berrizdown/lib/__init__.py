@@ -104,18 +104,17 @@ class File_date_time_formact:
         fetcher: FetcherType,
         type: str,
         community_name: str|None = None,
-        input_community_name: str|None = None,
     ) -> None:
         self.fm = CFG["output_template"]["date_formact"]
         self.fmt: str = get_timestamp_formact(self.fm)  # %y%m%d_%H-%M
-        self.community_name: str = community_name or input_community_name
+        self.community_name: str = community_name
         match type:
             case "NOTICE":
                 self.nfetcher: object = fetcher
                 self.ntitle: str = self.nfetcher.get_title()
                 self.reservedAt: str = self.nfetcher.get_reservedAt()
                 self.ntime_str: str = get_formatted_publish_date(self.reservedAt, self.fmt)
-                self.ninput_community_name: str = input_community_name
+                self.ninput_community_name: str = self.community_name
             case "POST":
                 self.btitle: str = fetcher["title"]
                 self.updatedAt: str = fetcher["index"]["post"]["updatedAt"]

@@ -150,8 +150,8 @@ class InquirerPySelector:
         if community_id in self._community_cache:
             return self._community_cache[community_id]
         raw_name = await get_community(community_id)
-        custom_name = await custom_dict(raw_name)
-        resolved = f"{custom_name}" if custom_name is not None else f"{raw_name}"
+        cm_dict = await custom_dict(community_id)
+        resolved = f"{cm_dict["name"]}" if cm_dict["name"] is not None else f"{raw_name}"
         self._community_cache[community_id] = resolved
         return resolved
 

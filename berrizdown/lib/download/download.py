@@ -526,16 +526,16 @@ class Start_Download_Queue:
         playback_info: PlaybackInfo,
         raw_mpd: ClientResponse,
         raw_hls: str,
-        input_community_name: str,
+        community_name: str,
+        custom_community_name: str,
     ) -> None:
         self.decryption_key: list[str] = decryption_key
         self.public_info: PublicInfo = public_info
         self.playback_info: PlaybackInfo = playback_info
         self.raw_mpd: ClientResponse = raw_mpd
         self.raw_hls: str = raw_hls
-        self.input_community_name: str = input_community_name
-        self._community_name: str = None
-        self._custom_community_name: str = None
+        self._community_name: str = community_name
+        self._custom_community_name: str = custom_community_name
         self.dl_obj: DownloadObjection = None
 
     @cached_property

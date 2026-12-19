@@ -36,9 +36,10 @@ ContextList = list[dict[str, Any]]
 class IMGmediaDownloader:
     semaphore: asyncio.Semaphore = asyncio.Semaphore(28)
 
-    def __init__(self, community_id: int, communityname: str) -> None:
-        self.input_community_id: int = community_id
-        self.input_communityname: str = communityname
+    def __init__(self, community_id: int, communityname: str, custom_community_name: str) -> None:
+        self.community_id: int = community_id
+        self.communityname: str = communityname
+        self.custom_community_name: str = custom_community_name
         self._playback_info = None
         self._public_context = None
 
@@ -56,8 +57,8 @@ class IMGmediaDownloader:
 
     async def process_single_media(self, public_ctx: IMG_PublicContext, playback_ctx: IMG_PlaybackContext) -> list[Path] | None:
         async with IMGmediaDownloader.semaphore:
-            folder_mgr: IMGFolderManager = IMGFolderManager(public_ctx, self.input_communityname)
-            parser: ImageUrlParser = ImageUrlParser(public_ctx, playback_ctx, self.input_communityname)
+            folder_mgr: IMGFolderManager = IMGFolderManager(public_ctx, self.communityname)
+            parser: ImageUrlParser = ImageUrlParser(public_ctx, playback_ctx, self.communityname)
             folder, image_meta = await folder_mgr.create_image_folder()
             json_file_name, image_meta = self.json_file_name(public_ctx, image_meta)
             if folder is None:
@@ -69,10 +70,10 @@ class IMGmediaDownloader:
             )
 
     def json_file_name(self, public_ctx: IMG_PublicContext, image_meta: dict[str, str]) -> tuple[str, dict[str, str]]:
-        CP: CachePublicINFO = CachePublicINFO(public_ctx, self.input_communityname)
+        CP: CachePublicINFO = CachePublicINFO(public_ctx, self.communityname)
         image_meta["date"] = get_formatted_publish_date(CP.published_at, fmt_files)
         image_meta["title"] = CP.title
-        image_meta["artis"] = CP.community_name or self.input_communityname
+        image_meta["artis"] = CP.community_name or self.communityname
         json_file_name: str = OutputFormatter(f"{CFG['output_template']['json_file_name']}").format(image_meta)
         self.image_meta: dict[str, str] = image_meta
         return f"{json_file_name}.json", image_meta
@@ -120,23 +121,17 @@ class ImageUrlParser:
         self,
         public_ctx: IMG_PublicContext,
         _IMG_PlaybackContext: IMG_PlaybackContext,
-        input_communityname: str,
+        communityname: str,
+        custom_community_name: str,
     ) -> None:
         self.IMG_PlaybackContext: IMG_PlaybackContext = _IMG_PlaybackContext
         self.IMG_Publicinfo: IMG_PublicContext = public_ctx
-        self._input_communityname: str = input_communityname
+        self.communityname: str = communityname
+        self.custom_community_name: str = custom_community_name
 
     @cached_property
     def CachePublicINFO(self) -> CachePublicINFO:
-        return CachePublicINFO(self.IMG_Publicinfo, self._input_communityname)
-
-    @cached_property
-    def community_name(self) -> str:
-        return self._input_communityname or self.CachePublicINFO.community_name
-
-    @cached_property
-    def custom_community_name(self) -> str:
-        return self.CachePublicINFO.community_name or self._input_communityname
+        return CachePublicINFO(self.IMG_Publicinfo, self.communityname)
 
     @cached_property
     def fmt(self) -> str:
@@ -148,7 +143,7 @@ class ImageUrlParser:
 
     def printer_image_info(self) -> None:
         if paramstore.get("verbose"):
-            logger.info(f"{Color.fg('magenta')}{self.CachePublicINFO.title} {Color.fg('cyan')}{self.community_name} {Color.fg('gray')}{self.CachePublicINFO.media_id}{Color.reset()}")
+            logger.info(f"{Color.fg('magenta')}{self.CachePublicINFO.title} {Color.fg('cyan')}{self.custom_community_name} {Color.fg('gray')}{self.CachePublicINFO.media_id}{Color.reset()}")
 
     async def image_task(
         self, folder_path: Path | None, image_meta: dict

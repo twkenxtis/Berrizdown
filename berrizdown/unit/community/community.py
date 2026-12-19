@@ -9,8 +9,7 @@ except KeyboardInterrupt:
 from berrizdown.lib.__init__ import use_proxy
 from berrizdown.static.color import Color
 from berrizdown.unit.handle.handle_log import setup_logging
-from berrizdown.unit.http.request_berriz_api import BerrizAPIClient, Community, My
-
+from berrizdown.unit.http.request_berriz_api import BerrizAPIClient, Community
 logger = setup_logging("community", "ivory")
 
 
@@ -19,7 +18,6 @@ class CommunityDict(TypedDict):
     communityId: int
 
 
-MY: My = My()
 CM: Community = Community()
 
 
@@ -54,57 +52,21 @@ def search_community(contents: list[CommunityDict], query: str | int | None) -> 
     return None
 
 
-# custom_dict 的回傳值可以是 str (對應的 key/value) 或 None
-_cached_home_response: dict[str, Any] | None = None
-
-
-async def custom_dict(input_str: str | int | None) -> str | None:
+async def custom_dict(input_str: str | int | None) -> dict | None:
     if input_str is None:
         return None
-    mapping: dict[str, str] = {}
-    normalized = str(input_str).strip().lower()
-    data = mapping.get(normalized)
 
-    if data is None:
-        match normalized:
-            case "crushology101":
-                return "Crushology 101"
-            case "tempest":
-                return "Tempest"
-            case "ke_actors_audition":
-                return "2025 Kakao Ent. Actors Audition"
-            case "ddeunddeun":
-                return "Pinggyego"
-            case "theballadofus":
-                return "SM:ALL Voice"
-            case "kpopsquarewithberriz":
-                return "K-Pop Square with Berriz"
-            case "perfectcrown":
-                return "Perfect Crown"
-            case _:
-                global _cached_home_response
-                if _cached_home_response is None:
-                    try:
-                        resp = await MY.fetch_home(use_proxy)
-                        if resp is None:
-                            return None
-                        if resp.get("code") != "0000":
-                            return None
-                        _cached_home_response = resp
-                    except AttributeError:
-                        return None
+    normalized = str(input_str).strip()
+    if not normalized.isdigit():
+        return None
 
-                merged_dict = {}
-                for i in _cached_home_response["data"]["active"]:
-                    name = i["title"]
-                    communityId = str(i["communityId"])
-                    communityKey = str(i["communityKey"])
-                    kv = {communityKey: name, communityId: name}
-                    merged_dict.update(kv)
-
-                data = merged_dict.get(normalized)
-
-    return data
+    resp: dict = await CM.community_menus(input_str, use_proxy)
+    if resp is None:
+        return None
+    elif resp["code"] != "0000":
+        raise UserWarning(f"Not well berriz api response {resp}")
+    elif resp["code"] == "0000":
+        return resp["data"]
 
 
 # get_community 的回傳值是 str (communityKey) 或 int (communityId) 或 None

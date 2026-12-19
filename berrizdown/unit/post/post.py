@@ -40,7 +40,7 @@ class MainProcessor:
         self.avatar_link: URL = self.post_media["index"]["writer"]["imageUrl"]
         self.body: str = self.post_media["index"]["post"]["body"]
         self.communityId: int = self.post_media["communityId"]
-        self.community_name: str | None = community_name or custom_community_name
+        self.community_name: str | None = custom_community_name
         self.fetcher: Any = post_media["fetcher"]
         self.folder_path: Path = Path(folder)
         self.time: str = self.post_media["publishedAt"]
@@ -168,16 +168,17 @@ class MainProcessor:
 
 
 class Run_Post_dl:
-    def __init__(self, selected_media: list[dict], community_name: str):
+    def __init__(self, selected_media: list[dict], community_name: str, custom_community_name: str):
         self.selected_media = selected_media
-        self.input_community_name: str = community_name
+        self.community_name: str = community_name
+        self.custom_community_name: str = custom_community_name
 
     async def img_stage0_process(self, index: dict[str, Any]) -> tuple[Any, Path] | None:
         folder = None
         try:
-            folder, custom_community_name = await POSTFolderManager(index, self.input_community_name).create_folder()
+            folder = await POSTFolderManager(index, self.community_name).create_folder()
             MainProcessor.created_folders.add(folder)
-            MP = MainProcessor(index, folder, self.input_community_name, custom_community_name)
+            MP = MainProcessor(index, folder, self.community_name, self.custom_community_name)
             if folder is None:
                 logger.error(f"Failed to create folder for {MP.title}")
             else:

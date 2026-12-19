@@ -107,14 +107,15 @@ async def start():
             GGP = "ive"
 
         community_id, communityname = await BerrizCreateCommunity(await init_cm_for_main(GGP), GGP).community_id_name()
-        custom_name: str | None = await custom_dict(communityname)
+        cm_dict: dict | None = await custom_dict(community_id)
+
         logger.info(
-            f"{Color.fg('spring_green')}Current choese community:{Color.reset()} < {Color.fg('turquoise')}{custom_name}{Color.reset()} > ｜{Color.reset()} ( {Color.fg('light_green')}{community_id}{Color.reset()} )"
+            f"{Color.fg('spring_green')}Current choese community:{Color.reset()} < {Color.fg('turquoise')}{cm_dict["name"]}{Color.reset()} > ｜{Color.reset()} ( {Color.fg('light_green')}{cm_dict["communityId"]}{Color.reset()} )"
         )
         if paramstore.get("verbose"):
             logger.info(f"{Color.bold()}{Color.bg('aluminum')}(User Choice Mode){Color.reset()}")
 
-        await Handle_Choice(community_id, communityname, custom_name, time_a, time_b).handle_choice()
+        await Handle_Choice(cm_dict["communityId"], cm_dict["communityKey"], cm_dict["name"], time_a, time_b).handle_choice()
 
         await BAPIClient.close_session()
         
