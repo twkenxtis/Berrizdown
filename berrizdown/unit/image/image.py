@@ -94,8 +94,25 @@ class IMGmediaDownloader:
     async def run_image_dl(self, media_ids: list[str]) -> None:
         if paramstore.get("nodl") is True:
             logger.info(f"{Color.fg('light_gray')}Skip downloading{Color.reset()} {Color.fg('light_gray')}IMAGE")
-        download_tasks = [asyncio.create_task(self.fetch_and_process(mid), name=mid) for mid in media_ids]
-        await asyncio.gather(*download_tasks)
+            return
+
+        download_tasks = [
+            asyncio.create_task(self.fetch_and_process(mid), name=mid)
+            for mid in media_ids
+        ]
+
+        try:
+            results = await asyncio.gather(*download_tasks, return_exceptions=True)
+            for task, result in zip(download_tasks, results):
+                if isinstance(result, BaseException):
+                    logger.exception(
+                        f"image download task failed: {task.get_name()}",
+                        exc_info=result,
+                    )
+        finally:
+            from berrizdown.unit.http.request_berriz_api import BerrizAPIClient
+            # 所有圖片下載任務已完成，統一關閉共用 session
+            await BerrizAPIClient().close_session()
 
 
 class ImageUrlParser:
