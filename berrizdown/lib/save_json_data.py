@@ -38,7 +38,6 @@ class save_json_data:
         playback_info: PlaybackInfo | None = None,
     ) -> None:
         self.output_dir: Path = Path(output_dir).resolve()
-        self.info_path: Path = self.output_dir
         self.max_retries: int = 4
         self.retry_delay: int = 0.25
         self.executor = ThreadPoolExecutor()
@@ -50,6 +49,10 @@ class save_json_data:
 
         if public_info is not None:
             self.artis_list: list[dict[str, str | None]] = public_info.artists
+
+    @property
+    def info_path(self) -> Path:
+        return self.output_dir
 
     @cached_property
     def FDT(self) -> File_date_time_formact:

@@ -118,25 +118,25 @@ class Video_folder:
             counter += 1
         return new_path
 
-    async def re_name_folder(self, video_file_name: str, mux_bool_status: bool) -> None:
+    async def re_name_folder(self, video_file_name: str, mux_bool_status: bool) -> Path:
         """將下載完成後的暫存資料夾名稱重新命名為最終標題"""
         skip_conditions: list = [
             paramstore.get("video_dl_cancelled"),
             paramstore.get("skip_merge"),
             paramstore.get("skip_mux"),
         ]
+        # 準備路徑與前置檢查
+        new_path, full_path, original_name = self._prepare_paths()
         # 是否扁平化子資料夾並執行
         if self._should_flatten_subfolder(skip_conditions, mux_bool_status):
             await self._flatten_to_parent(video_file_name)
             await self._maybe_cleanup_artifacts()
-            return
+            return new_path
         # 檢查 output_dir 是否設定
         if not self._validate_output_dir():
-            return
-        # 準備路徑與前置檢查
-        new_path, full_path, original_name = self._prepare_paths()
+            return new_path
         if not self._ensure_uuid_in_original_name(full_path, original_name):
-            return
+            return new_path
         # 刪除暫存資料夾 merge mux false
         await self._delete_temp_if_needed(full_path, mux_bool_status)
         # 取得唯一新路徑並執行重命名
@@ -144,6 +144,8 @@ class Video_folder:
         await self.rename_folder(full_path, _new_path)
         # 列印路徑資訊
         self._print_path_info(skip_conditions, _new_path, video_file_name)
+
+        return _new_path
 
     def _should_flatten_subfolder(self, skip_conditions: list, mux_bool_status: bool) -> bool:
         return paramstore.get("nosubfolder") is True and not any(skip_conditions) and mux_bool_status is True
