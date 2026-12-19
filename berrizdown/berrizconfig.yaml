@@ -12,7 +12,7 @@ headers:
   # Enable fakeuseragent: false
   Fake-User-Agent: false
   # default user agent when fake-User-Agent is false
-  User-Agent: "Berrizdown / 0.2.10"
+  User-Agent: "Berrizdown / 0.3"
 
 output_template:
   video: '{date}.{title}.{community_name}.{quality}.{artis}.{source}.WEB-DL.{audio}.{video}-{tag}'
@@ -28,19 +28,19 @@ output_template:
 donwload_dir_name:
   download_dir: "Berriz.downloads"
   # Default Folder formact
-  #d ir_name: "{date}.{community_name}.{source}.{artis}.{title}"
+  # dir_name: "{date}.{community_name}.{source}.{artis}.{title}"
   dir_name: "{date}.{community_name}.{source}.{artis}.{title}"
   # Default Folder datetime
   date_formact: "%y%m%d"
 
 Container:
-  # ffmpeg, mkvtoolnix
+  # ffmpeg, mkvtoolnix, PyAV
   # [if choese mkvtoolnix enforce .mkv]
-  mux: mkvtoolnix
-  # ts, mp4, mov, m4v, mkv, avi
+  mux: PyAV
+  # ts, mp4, mov, m4v, mkv
   video: mkv
-  # mp4decrypt, shaka-packager
-  decryption-engine: shaka-packager
+  # mp4decrypt, shaka-packager, pydecrypt
+  decryption-engine: pydecrypt
   # lib\\tools\\<name> windows is .exe | Linux maybe different
   mp4decrypt: mp4decrypt.exe
   shaka-packager: packager-win-x64.exe
@@ -54,7 +54,7 @@ Video:
   # Berriz so far only [H.264]
   Video_codec: H264
   # 192, ask, None
-  Audio_Resolution_Choice: 189
+  Audio_Resolution_Choice: 192
 
 TimeZone:
   # UTC+9, utc+9, utc9, +9, 9, -9, [timezone should be in -12 ~ +14]
