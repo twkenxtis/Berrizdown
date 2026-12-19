@@ -751,7 +751,7 @@ class FFmpegMuxer:
                             logger.warning(f"PyAV mux: no subtitle stream in '{lang2}'")
                     except Exception as e:
                         logger.warning(f"PyAV mux: failed to open subtitle '{lang2}': {e}")
-            elif (is_ts or is_avi) and self.subs:
+            elif is_ts and self.subs:
                 logger.warning(
                     f"PyAV mux: container '.{ext}' does not support embedded SRT subtitles, skipping {len(self.subs)} subtitle(s)."
                 )
