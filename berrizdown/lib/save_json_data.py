@@ -119,11 +119,7 @@ class save_json_data:
             "tag": CFG["output_template"]["tag"],
         }
         name: str = OutputFormatter(f"{FORMACT}").format(playlist_meta)
-        if paramstore.get("nosubfolder") is True:
-            meta_data_path = self.info_path.parent.parent
-        else:
-            meta_data_path = self.info_path
-        return name, meta_data_path
+        return name, self.info_path
 
     async def mpd_to_folder(self, raw_mpd: str) -> None:
         """Save MPD content (expecting an object with a .text attribute) to manifest.mpd"""
@@ -135,8 +131,6 @@ class save_json_data:
                 if raw_mpd is None:
                     return
                 try:
-                    if paramstore.get("nosubfolder") is True:
-                        self.output_dir = self.output_dir.parent
                     pp: Path = await self._write_file(meta_data_path / f"{mpd_file_name}.mpd", raw_mpd)
                     self.put_console_output(
                         pp,

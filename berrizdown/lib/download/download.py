@@ -600,6 +600,8 @@ class Start_Download_Queue:
 
         video_meta_name, video_meta = await self.video_meta_name()
         output_dir: Path = await resolve_conflict_path(Path(output_dir) / video_meta_name)
+        if paramstore.get("nosubfolder") is True:
+            output_dir = Path(*[p for p in output_dir.parent.parts if p != "Videos"])
         output_dir.mkdirp()
 
         if output_dir is not None and output_dir.exists():
@@ -619,7 +621,13 @@ class Start_Download_Queue:
             if not await muxer.mux_main() and not (paramstore.get("skip_merge") or paramstore.get("skip_mux")):
                 raise RuntimeError("Mux Fail")
 
-            if paramstore.get("skip_merge") and paramstore.get("skip_mux") and paramstore.get("no_key_drm") and paramstore.get("slice_path_fail") and paramstore.get("clean_dl"):
+            if any(paramstore.get(k) for k in ("skip_merge", "skip_mux", "no_key_drm")):
+                self.put_console_output(
+                    Path(output_dir) / video_file_name,
+                    str(stack),
+                    f"{Color.fg('light_mint')}Save-to-dir {Color.reset()}",
+                )
+            else:
                 while stack:
                     match stack.pop():
                         case Path() as p:
@@ -630,16 +638,10 @@ class Start_Download_Queue:
                         case list() | tuple() | set() as c:
                             stack += c
                 self.put_console_output(
-                        Path(output_dir) / video_file_name,
-                        video_file_name,
-                        f"{Color.fg('light_mint')}Video {Color.reset()}",
-                    )
-            else:
-                self.put_console_output(
-                        Path(output_dir) / video_file_name,
-                        str(stack),
-                        f"{Color.fg('light_mint')}Save-to-dir {Color.reset()}",
-                    )
+                    Path(output_dir) / video_file_name,
+                    video_file_name,
+                    f"{Color.fg('light_mint')}Video {Color.reset()}",
+                )
         else:
             logger.error("Failed to create output directory.")
             raise ValueError("No output directory")
