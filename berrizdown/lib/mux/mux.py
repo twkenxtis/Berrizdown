@@ -131,8 +131,8 @@ class FFmpegMuxer:
             mux_tool: str = CFG["Container"]["mux"]
             mux_tool: str = mux_tool.upper()
         except AttributeError:
-            ConfigLoader.print_warning("MUX", mux_tool, "ffmpeg")
-            mux_tool = "FFMPEG"
+            ConfigLoader.print_warning("MUX", mux_tool, "PyAV")
+            mux_tool = "PYAV"
 
         match mux_tool:
             case "FFMPEG":
@@ -241,6 +241,31 @@ class FFmpegMuxer:
                     return True
                 except Exception as e:
                     logger.error(f"mkvmerge mixing error: {str(e)}")
+                    return False
+
+            case "PYAV":
+                try:
+                    with progress:
+                        task_id = progress.add_task(description="[cyan]Using PyAV mux...[/cyan]", total=None)
+
+                        result: bool = await loop.run_in_executor(
+                            None,
+                            lambda: self._mux_with_pyav(),
+                        )
+
+                        if result:
+                            progress.update(task_id, description="[green]PyAV mux complete！[/green]")
+                        else:
+                            progress.update(task_id, description="[red]PyAV mux failed！[/red]")
+
+                    if not result:
+                        logger.error("PyAV multiplexing failed.")
+                        return False
+                    if paramstore.get("verbose"):
+                        logger.info(f"{Color.fg('gray')}Mixed flow completed: {self.temp_mux_path}{Color.reset()}")
+                    return True
+                except Exception as e:
+                    logger.error(f"PyAV mixing error: {str(e)}")
                     return False
             case _:
                 logger.error(f"Unsupported mux tool: {mux_tool}")
@@ -519,3 +544,385 @@ class FFmpegMuxer:
         ])
 
         return command
+
+    def _mux_with_pyav(self) -> bool:
+        try:
+            import heapq
+            import io
+            import re
+            import struct
+            from fractions import Fraction
+            import av
+        except ImportError:
+            logger.error("PyAV is not installed.")
+            return False
+
+        output_path = self.short_input_output_path_dict.get("output")
+        video_path = self.short_input_output_path_dict.get("video")
+        audio_path = self.short_input_output_path_dict.get("audio")
+
+        novideo = bool(paramstore.get("novideo"))
+        noaudio = bool(paramstore.get("noaudio"))
+        ext = Path(str(output_path)).suffix.lower().lstrip(".")
+
+        # 固定容器分類
+        is_mp4_family = ext in {"mp4", "mov", "m4v"}
+        is_mkv = ext == "mkv"
+        is_ts = ext == "ts"
+
+        # ISO-639-2 (三字母，供 MP4 mdhd / MKV Language 元素使用)
+        _LANG_TO_ISO639_2 = {
+            "en": "eng",
+            "ko": "kor",
+            "zh-hans": "zho",
+            "ja": "jpn",
+        }
+        # IETF BCP-47 (供 Matroska LanguageIETF 使用，避免 zh-hans 被截断)
+        _LANG_TO_IETF = {
+            "en": "en",
+            "ko": "ko",
+            "zh-hans": "zhs",
+            "ja": "ja",
+        }
+
+        def _normalize_lang_2(lang: str) -> str:
+            """強制歸一到固定四種語言代碼：en / ko / zh-hans / ja；非法值回退 en"""
+            raw = str(lang or "").strip().lower().replace("_", "-")
+            alias = {
+                "zh": "zh-hans",
+                "zh-cn": "zh-hans",
+                "zh-hans-cn": "zh-hans",
+                "zh-sg": "zh-hans",
+                "zho": "zh-hans",
+                "chi": "zh-hans",
+                "en-us": "en",
+                "en-gb": "en",
+                "eng": "en",
+                "ko-kr": "ko",
+                "kor": "ko",
+                "ja-jp": "ja",
+                "jpn": "ja",
+            }
+            raw = alias.get(raw, raw)
+            if raw in {"en", "ko", "zh-hans", "ja"}:
+                return raw
+            logger.warning(f"PyAV mux: unknown language '{lang}', fallback to 'en'")
+            return "en"
+
+        def _set_stream_language(out_stream, lang2: str, is_mkv_stream: bool) -> None:
+            iso2 = _LANG_TO_ISO639_2.get(lang2, "eng")
+            ietf = _LANG_TO_IETF.get(lang2, "en")
+
+            # 1) codecpar 語言（MP4 mdhd / MKV Language 元素的真正來源）
+            try:
+                out_stream.codecpar.language = iso2
+            except Exception:
+                pass
+            try:
+                out_stream.language = iso2
+            except Exception:
+                pass
+
+            # 2) metadata 字典
+            try:
+                out_stream.metadata["language"] = lang2
+            except Exception:
+                pass
+            try:
+                out_stream.metadata["LANGUAGE"] = ietf
+            except Exception:
+                pass
+
+            if is_mkv_stream:
+                # Matroska 寫 IETF 標籤，避免 zh-hans 被截斷為三字母
+                try:
+                    out_stream.metadata["LanguageIETF"] = ietf
+                except Exception:
+                    pass
+
+        def _build_minimal_tx3g_mp4() -> bytes:
+            """在記憶體建立最小合法 MP4，僅包含空的 tx3g (mov_text) 軌道供 add_stream_from_template 使用"""
+            def box(box_type: bytes, payload: bytes) -> bytes:
+                return struct.pack(">I4s", 8 + len(payload), box_type) + payload
+
+            tx3g_extradata = bytes.fromhex(
+                "00000000"
+                "01"
+                "ff"
+                "00000000"
+                "0000000000000000"
+                "00000000"
+                "0001"
+                "00"
+                "12"
+                "ffffffff"
+                "00000012"
+                "66746162"
+                "0001"
+                "0001"
+                "05"
+                "5365726966"
+            )
+            tx3g_entry = (
+                struct.pack(">I4s", 8 + 8 + len(tx3g_extradata), b"tx3g")
+                + b"\x00" * 6
+                + struct.pack(">H", 1)
+                + tx3g_extradata
+            )
+
+            ftyp = box(b"ftyp", b"isom" + struct.pack(">I", 512) + b"isomiso2mp41")
+            mvhd = box(
+                b"mvhd",
+                struct.pack(">I", 0)
+                + struct.pack(">II", 0, 0)
+                + struct.pack(">II", 1000, 0)
+                + struct.pack(">IH", 0x00010000, 0x0100)
+                + b"\x00" * 10
+                + struct.pack(">9I", 0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000)
+                + b"\x00" * 24
+                + struct.pack(">I", 2),
+            )
+            tkhd = box(
+                b"tkhd",
+                struct.pack(">I", 3)
+                + struct.pack(">II", 0, 0)
+                + struct.pack(">I", 1)
+                + struct.pack(">I", 0)
+                + struct.pack(">I", 0)
+                + b"\x00" * 8
+                + struct.pack(">HHH", 0, 0, 0)
+                + struct.pack(">H", 0)
+                + struct.pack(">9I", 0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000)
+                + struct.pack(">II", 0, 0),
+            )
+            mdhd = box(
+                b"mdhd",
+                struct.pack(">I", 0)
+                + struct.pack(">II", 0, 0)
+                + struct.pack(">II", 1000, 0)
+                + struct.pack(">HH", 0x55C4, 0),
+            )
+            hdlr = box(
+                b"hdlr",
+                struct.pack(">I", 0)
+                + struct.pack(">I", 0)
+                + b"sbtl"
+                + b"\x00" * 12
+                + b"SubtitleHandler\x00",
+            )
+            nmhd = box(b"nmhd", struct.pack(">I", 0))
+            url_box = box(b"url ", struct.pack(">I", 1))
+            dref = box(b"dref", struct.pack(">II", 0, 1) + url_box)
+            dinf = box(b"dinf", dref)
+            stsd = box(b"stsd", struct.pack(">II", 0, 1) + tx3g_entry)
+            stts = box(b"stts", struct.pack(">II", 0, 0))
+            stsc = box(b"stsc", struct.pack(">II", 0, 0))
+            stsz = box(b"stsz", struct.pack(">III", 0, 0, 0))
+            stco = box(b"stco", struct.pack(">II", 0, 0))
+            stbl = box(b"stbl", stsd + stts + stsc + stsz + stco)
+            minf = box(b"minf", nmhd + dinf + stbl)
+            mdia = box(b"mdia", mdhd + hdlr + minf)
+            trak = box(b"trak", tkhd + mdia)
+            moov = box(b"moov", mvhd + trak)
+            return ftyp + moov
+
+        input_av = None
+        input_aa = None
+        sub_containers: list[tuple[str, av.container.InputContainer]] = []
+        template_containers: list[av.container.InputContainer] = []
+        output_container = None
+
+        try:
+            if not novideo and video_path:
+                input_av = av.open(str(video_path))
+            if not noaudio and audio_path:
+                input_aa = av.open(str(audio_path))
+
+            # 僅 MKV 需要開啟字幕容器透傳；TS / AVI 跳過內嵌字幕
+            if is_mkv and self.subs:
+                for lang, sub_path in self.subs.items():
+                    lang2 = _normalize_lang_2(lang)  # 先歸一，保證後續寫入合法
+                    try:
+                        sc = av.open(str(sub_path))
+                        if sc.streams.subtitles:
+                            sub_containers.append((lang2, sc))
+                        else:
+                            sc.close()
+                            logger.warning(f"PyAV mux: no subtitle stream in '{lang2}'")
+                    except Exception as e:
+                        logger.warning(f"PyAV mux: failed to open subtitle '{lang2}': {e}")
+            elif (is_ts or is_avi) and self.subs:
+                logger.warning(
+                    f"PyAV mux: container '.{ext}' does not support embedded SRT subtitles, skipping {len(self.subs)} subtitle(s)."
+                )
+
+            # 針對固定容器給予最佳 muxer options
+            out_options: dict[str, str] = {}
+            if ext in {"mp4", "m4v"}:
+                out_options["movflags"] = "+faststart"
+
+            output_container = av.open(str(output_path), mode="w", options=out_options)
+
+            def _make_gen(container, in_stream, out_stream, is_sub: bool = False):
+                last_dts = None
+                tb = float(in_stream.time_base)
+                for pkt in container.demux(in_stream):
+                    if pkt.dts is None:
+                        continue
+                    if is_sub:
+                        if last_dts is not None and pkt.dts <= last_dts:
+                            continue
+                        last_dts = pkt.dts
+                    t_sec = (pkt.dts if pkt.pts is None else min(pkt.dts, pkt.pts)) * tb
+                    yield t_sec, pkt, out_stream
+
+            def _parse_srt_to_mov_text_packets(sub_path: str, out_stream):
+                raw_text = Path(sub_path).read_text(encoding="utf-8-sig", errors="replace")
+                raw_text = raw_text.replace("\r\n", "\n").replace("\r", "\n")
+
+                time_re = re.compile(
+                    r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})"
+                )
+
+                def _to_ms(h, m, s, ms) -> int:
+                    return ((int(h) * 3600 + int(m) * 60 + int(s)) * 1000) + int(ms)
+
+                tb = Fraction(1, 1000)
+                last_end_ms = 0
+                cues = []
+
+                for block in re.split(r"\n{2,}", raw_text.strip()):
+                    lines = [ln.strip() for ln in block.split("\n") if ln.strip()]
+                    if not lines:
+                        continue
+                    match = None
+                    text_start_idx = 0
+                    for idx, line in enumerate(lines):
+                        m = time_re.search(line)
+                        if m:
+                            match = m
+                            text_start_idx = idx + 1
+                            break
+                    if not match:
+                        continue
+                    start_ms = _to_ms(*match.groups()[:4])
+                    end_ms = _to_ms(*match.groups()[4:])
+                    if end_ms <= start_ms:
+                        continue
+                    text = "\n".join(lines[text_start_idx:])
+                    text = re.sub(r"<[^>]+>", "", text).strip()
+                    if not text:
+                        continue
+                    cues.append((start_ms, end_ms, text))
+
+                cues.sort(key=lambda x: x[0])
+
+                for start_ms, end_ms, text in cues:
+                    if start_ms < last_end_ms:
+                        start_ms = last_end_ms
+                    if end_ms <= start_ms:
+                        continue
+                    duration_ms = end_ms - start_ms
+
+                    payload = text.encode("utf-8")
+                    if len(payload) > 0xFFFF:
+                        payload = payload[:0xFFFF]
+                    pkt_data = struct.pack(">H", len(payload)) + payload
+
+                    pkt = av.Packet(pkt_data)
+                    pkt.pts = start_ms
+                    pkt.dts = start_ms
+                    pkt.duration = duration_ms
+                    pkt.time_base = tb
+                    last_end_ms = end_ms
+                    yield start_ms / 1000.0, pkt, out_stream
+
+            generators = []
+
+            # 視訊流：模板繼承 codecpar
+            if input_av is not None and input_av.streams.video:
+                in_v_stream = input_av.streams.video[0]
+                out_v_stream = output_container.add_stream_from_template(in_v_stream)
+                generators.append(_make_gen(input_av, in_v_stream, out_v_stream, is_sub=False))
+
+            # 音訊流：模板繼承 codecpar
+            if input_aa is not None and input_aa.streams.audio:
+                in_a_stream = input_aa.streams.audio[0]
+                out_a_stream = output_container.add_stream_from_template(in_a_stream)
+                generators.append(_make_gen(input_aa, in_a_stream, out_a_stream, is_sub=False))
+
+            # 字幕流 依容器類型分別處理，lang 強制歸一為四種規範值
+            if is_mp4_family and self.subs:
+                minimal_mp4 = _build_minimal_tx3g_mp4()
+                for lang, sub_path in self.subs.items():
+                    if not sub_path or not Path(str(sub_path)).exists():
+                        continue
+                    lang2 = _normalize_lang_2(lang)  # 強制歸一
+                    tpl_c = av.open(io.BytesIO(minimal_mp4), format="mp4")
+                    template_containers.append(tpl_c)
+                    tpl_s = tpl_c.streams.subtitles[0]
+                    out_s = output_container.add_stream_from_template(tpl_s)
+                    _set_stream_language(out_s, lang2, is_mkv_stream=False)
+                    generators.append(_parse_srt_to_mov_text_packets(str(sub_path), out_s))
+            elif is_mkv:
+                for lang2, sc in sub_containers:
+                    in_s = sc.streams.subtitles[0]
+                    out_s = output_container.add_stream_from_template(in_s)
+                    _set_stream_language(out_s, lang2, is_mkv_stream=True)
+                    generators.append(_make_gen(sc, in_s, out_s, is_sub=True))
+
+            # 用 min-heap 依真實秒數交錯 mux
+            heap = []
+            seq = 0
+            for gen in generators:
+                item = next(gen, None)
+                if item is not None:
+                    t_sec, pkt, out_s = item
+                    heapq.heappush(heap, (t_sec, seq, pkt, out_s, gen))
+                    seq += 1
+
+            while heap:
+                _, _, pkt, out_s, gen = heapq.heappop(heap)
+                pkt.stream = out_s
+                output_container.mux(pkt)
+
+                nxt = next(gen, None)
+                if nxt is not None:
+                    nt_sec, npkt, nout_s = nxt
+                    heapq.heappush(heap, (nt_sec, seq, npkt, nout_s, gen))
+                    seq += 1
+
+            output_container.close()
+            output_container = None
+            return True
+
+        except Exception as e:
+            logger.error(f"PyAV mux error: {e}")
+            return False
+
+        finally:
+            if output_container is not None:
+                try:
+                    output_container.close()
+                except Exception:
+                    pass
+            if input_av is not None:
+                try:
+                    input_av.close()
+                except Exception:
+                    pass
+            if input_aa is not None:
+                try:
+                    input_aa.close()
+                except Exception:
+                    pass
+            for _, sc in sub_containers:
+                try:
+                    sc.close()
+                except Exception:
+                    pass
+            for tpl_c in template_containers:
+                try:
+                    tpl_c.close()
+                except Exception:
+                    pass
