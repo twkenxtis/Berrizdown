@@ -287,6 +287,11 @@ def printer_video_folder_path_info(
 ) -> None:
     if new_path is not None and video_file_name is not None:
         normalized_path = Path(new_path)
+
+        # 確保 normalized_path 永遠是資料夾，而非檔案路徑
+        if normalized_path.is_file():
+            normalized_path = normalized_path.parent
+
         display_name = video_file_name
         if "Keep all segments in temp folder" in display_name:
             display_name = f"{display_name} → {normalized_path}\\temp"
@@ -300,9 +305,8 @@ def printer_video_folder_path_info(
             if not flush:
                 return
         else:
-            folder_key = normalized_path.parent if normalized_path.suffix else normalized_path
             tag_label = _strip_ansi(TAG) if TAG is not None else "FILE"
-            _pending_file_logs.append((folder_key, tag_label, display_name))
+            _pending_file_logs.append((normalized_path, tag_label, display_name))
 
     if not flush or not _pending_file_logs:
         return
