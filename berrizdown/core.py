@@ -116,6 +116,8 @@ async def start():
 
         await Handle_Choice(community_id, communityname, custom_name, time_a, time_b).handle_choice()
 
+        await BAPIClient.close_session()
+        
         printer_video_folder_path_info(flush=True)
         logger.info(f"🎉 Processed all in {Color.fg('orange')}{(lambda s: f'{int(s // 60)} min {s % 60:.2f} s' if s >= 60 else f'{s:.2f} s')(time.perf_counter() - timer)}{Color.reset()}")
     else:

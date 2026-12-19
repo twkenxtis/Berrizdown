@@ -652,9 +652,13 @@ class InquirerPySelector:
                         saved_picks.clear()
                         continue
                     if action == "exit":
+                        from berrizdown.unit.http.request_berriz_api import BerrizAPIClient
+                        await BerrizAPIClient().close_session()
                         logger.info(f"Program interrupted: {Color.fg('light_gray')}User canceled{Color.reset()}")
                         return None
         except KeyboardInterrupt:
+            from berrizdown.unit.http.request_berriz_api import BerrizAPIClient
+            await BerrizAPIClient().close_session()
             logger.info(f"Program interrupted: {Color.fg('light_gray')}User canceled{Color.reset()}")
             sys.exit(0)
 
