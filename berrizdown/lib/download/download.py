@@ -1,33 +1,38 @@
 import asyncio
+import av
 import socket
 import random
 import sys
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from functools import cached_property
 from typing import Never, Optional, Union
 
 import aiohttp
 import aiofiles
 from aiohttp import ClientTimeout, ClientResponse
 
-from berrizdown.lib.__init__ import use_proxy, container
+from berrizdown.lib.__init__ import (
+    use_proxy, container, dl_folder_name, resolve_conflict_path,
+      OutputFormatter, File_date_time_formact, get_artis_list,
+      printer_video_folder_path_info
+    )
 from berrizdown.lib.Proxy import Proxy
 from berrizdown.lib.load_yaml_config import CFG, ConfigLoader
 from berrizdown.lib.mux.merge import MERGE
 from berrizdown.lib.mux.parse_hls import HLS_Paser, HLSContent, HLSSubTrack, HLSVariant
 from berrizdown.lib.mux.parse_mpd import MediaTrack, MPDParser, SubtitleTrack
 from berrizdown.lib.mux.playlist_selector import PlaylistSelector
+from berrizdown.lib.mux.mux import FFmpegMuxer
 from berrizdown.lib.path import Path
 from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
-from berrizdown.lib.rename.rename import SUCCESS
+from berrizdown.lib.name_metadata import meta_name, video_p2p_name
 from berrizdown.lib.save_json_data import save_json_data
-from berrizdown.lib.video_folder import Video_folder
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.static.PlaybackInfo import PlaybackInfo
 from berrizdown.static.PublicInfo import PublicInfo
-from berrizdown.unit.__init__ import USERAGENT
+from berrizdown.unit.__init__ import USERAGENT, FilenameSanitizer
 from berrizdown.unit.date.date import video_start2end_time
 from berrizdown.unit.sub.subprocess import SubtitleProcessor
 from berrizdown.unit.handle.handle_log import setup_logging
@@ -534,27 +539,9 @@ class Start_Download_Queue:
         self.playback_info: PlaybackInfo = playback_info
         self.raw_mpd: ClientResponse = raw_mpd
         self.raw_hls: str = raw_hls
-        self._community_name: str = community_name
-        self._custom_community_name: str = custom_community_name
+        self.community_name: str = community_name
+        self.custom_community_name: str = custom_community_name
         self.dl_obj: DownloadObjection = None
-
-    @cached_property
-    def vv(self):
-        return Video_folder(self.public_info, self.input_community_name, self.dl_obj, self.decryption_key)
-
-    @cached_property
-    async def community_name(self) -> str:
-        return await self.vv.get_community_name()
-
-    @cached_property
-    async def custom_community_name(self) -> str:
-        custom_name, _ = await self.vv.get_custom_community_name()
-        return custom_name
-
-    async def get_output_dir(self) -> tuple[Path, str, str]:
-        community_name, custom_community_name = await self.vv.get_custom_community_name()
-        output_dir: Path = await self.vv.video_folder_handle(community_name, custom_community_name)
-        return output_dir, community_name, custom_community_name
 
     async def task_of_info(
         self,
@@ -570,13 +557,13 @@ class Start_Download_Queue:
             self.public_info,
             self.playback_info,
         )
-        # await asyncio.gather(
-        #     savejsondata.mpd_to_folder(self.raw_mpd),
-        #     savejsondata.hls_to_folder(self.raw_hls),
-        #     savejsondata.json_data_to_folder(),
-        #     savejsondata.play_list_to_folder(playlist_content),
-        #     savejsondata.dl_thumbnail(),
-        # )
+        await asyncio.gather(
+            savejsondata.mpd_to_folder(self.raw_mpd),
+            savejsondata.hls_to_folder(self.raw_hls),
+            savejsondata.json_data_to_folder(),
+            savejsondata.play_list_to_folder(playlist_content),
+            savejsondata.dl_thumbnail(),
+        )
         return savejsondata
 
     async def start_request_download(
@@ -589,53 +576,105 @@ class Start_Download_Queue:
         success, dl_obj = await self.downloader.download_content(playlist_content)
         if success is False and not paramstore.get("skip_merge") is True:
             raise RuntimeWarning("an any content not succeeded")
-        return success, dl_obj
+        return dl_obj
 
-    async def start_rename(
-        self,
-        custom_community_name: str,
-        community_name: str,
-        success: bool,
-        output_dir: Path,
-    ) -> tuple[str, bool]:
-        s: SUCCESS = SUCCESS(
-            self.dl_obj,
-            output_dir,
-            self.public_info,
-            self.playback_info,
-            custom_community_name,
-            community_name,
-            self.decryption_key,
+    async def video_meta_name(self) -> tuple[str, dict]:
+        video_meta: dict[str, str] = meta_name(
+            File_date_time_formact(self.public_info, "VOD_LIVE").vod_live_time_str(),
+            self.public_info.title,
+            self.custom_community_name,
+            get_artis_list(self.public_info.artists),
         )
-        video_file_name, mux_bool_status = await s.when_success(success)
-        return video_file_name, mux_bool_status
-
+        return OutputFormatter(CFG["output_template"]["video"]).format(video_meta), video_meta
+    
     async def start_download_queue(self, playlist_content: MediaTrack | HLSVariant | HLSSubTrack | SubtitleTrack) -> None:
         """協調資料夾創建、資訊儲存、下載和後續處理的整個流程"""
         if playlist_content is None:
             logger.error("Failed to parse Playlist.")
             return
         
-        output_dir, custom_community_name, community_name = await self.get_output_dir()
-        
+        if paramstore.get("savedir") is not None:
+            output_dir: Path = Path(paramstore.get("savedir")).parent / FilenameSanitizer.sanitize_filename(Path(paramstore.get("savedir")).name) / self.custom_community_name / "Videos"
+        else:
+            output_dir: Path = Path.cwd() / Path(dl_folder_name) / self.custom_community_name / "Videos"
+
+        video_meta_name, video_meta = await self.video_meta_name()
+        output_dir: Path = await resolve_conflict_path(Path(output_dir) / video_meta_name)
+        output_dir.mkdirp()
+
         if output_dir is not None and output_dir.exists():
-            savejsondata: save_json_data = await self.task_of_info(output_dir, custom_community_name, community_name, playlist_content)
-            success, dl_obj = await self.start_request_download(output_dir, playlist_content, savejsondata)
-            self.dl_obj: DownloadObjection = dl_obj 
-            # 處理成功後的混流 重命名和清理
-            video_file_name, mux_bool_status = await self.start_rename(custom_community_name, community_name, success, output_dir)
-            new_folder_path: Path = await self.vv.re_name_folder(video_file_name, mux_bool_status)
-            savejsondata.output_dir = new_folder_path
-            await asyncio.gather(
-                savejsondata.mpd_to_folder(self.raw_mpd),
-                savejsondata.hls_to_folder(self.raw_hls),
-                savejsondata.json_data_to_folder(),
-                savejsondata.play_list_to_folder(playlist_content),
-                savejsondata.dl_thumbnail(),
-            )
+            savejsondata: save_json_data = await self.task_of_info(output_dir, self.custom_community_name, self.community_name, playlist_content)
+            dl_obj = await self.start_request_download(output_dir, playlist_content, savejsondata)
+            self.dl_obj: DownloadObjection = dl_obj
+
+            stack = [
+                v for k, v in self.dl_obj.__dict__.items()
+                if k != "task_info"
+                and not (k == "subtitle" and paramstore.get("subs_only") is True)
+            ]
+
+            video_file_name: str = await video_p2p_name(video_meta, self.get_media_info(stack))
+
+            muxer: FFmpegMuxer = FFmpegMuxer(Path(output_dir) / video_file_name, self.playback_info.is_drm, self.dl_obj, self.decryption_key)
+            if not await muxer.mux_main() and not (paramstore.get("skip_merge") or paramstore.get("skip_mux")):
+                raise RuntimeError("Mux Fail")
+
+            if paramstore.get("skip_merge") and paramstore.get("skip_mux") and paramstore.get("no_key_drm") and paramstore.get("slice_path_fail") and paramstore.get("clean_dl"):
+                while stack:
+                    match stack.pop():
+                        case Path() as p:
+                            # shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
+                            print(f"將刪除: {p}") if p.is_dir() else print(f"將刪除檔案: {p}")
+                        case dict() as d:
+                            stack += d.values()
+                        case list() | tuple() | set() as c:
+                            stack += c
+                self.put_console_output(
+                        Path(output_dir) / video_file_name,
+                        video_file_name,
+                        f"{Color.fg('light_mint')}Video {Color.reset()}",
+                    )
+            else:
+                self.put_console_output(
+                        Path(output_dir) / video_file_name,
+                        str(stack),
+                        f"{Color.fg('light_mint')}Save-to-dir {Color.reset()}",
+                    )
         else:
             logger.error("Failed to create output directory.")
             raise ValueError("No output directory")
+
+    def get_media_info(self, stack: list[Path]) -> dict:
+        info = {}
+
+        for p in stack:
+            if not isinstance(p, Path) or p.suffix.lower() not in {
+                ".mkv", ".mp4", ".m4v", ".ts", ".mov"
+            }:
+                continue
+
+            with av.open(str(p)) as container:
+                for s in container.streams:
+                    ctx = s.codec_context
+
+                    if s.type == "video" and "video_codec" not in info:
+                        info |= {
+                            "video_codec": ctx.name,
+                            "width": ctx.width,
+                            "height": ctx.height,
+                            "fps": float(s.average_rate) if s.average_rate else None,
+                            "pix_fmt": ctx.pix_fmt,
+                            "profile": ctx.profile,
+                        }
+
+                    elif s.type == "audio" and "audio_codec" not in info:
+                        info |= {
+                            "audio_codec": ctx.name,
+                            "channels": ctx.channels,
+                            "channel_layout": ctx.layout.name if ctx.layout else None,
+                            "sample_rate": ctx.sample_rate,
+                        }
+        return info
 
     async def run_dl(self) -> Never:
         start_time = None
@@ -679,3 +718,6 @@ class Start_Download_Queue:
     def _video_start2end_time(self, time: float | int | str) -> float:
         sort_time: float = video_start2end_time(time)
         return sort_time
+
+    def put_console_output(self, new_path: Path, file_name: str, TAG: str) -> None:
+        printer_video_folder_path_info(new_path, file_name, f"{TAG} ")

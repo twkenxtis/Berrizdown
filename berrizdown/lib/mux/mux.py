@@ -46,18 +46,17 @@ class FFmpegMuxer:
 
     def __init__(
         self,
-        temp_mux_path: Path,
+        path: Path,
         isdrm: bool,
         dl_obj,
         decryption_key: list[str] | None = None,
         ):
         self.dl_obj :object = dl_obj
-        self.base_dir: Path = temp_mux_path.parent
+        self.base_dir: Path = path.parent
         self.decryption_key: list[str] | None = decryption_key
         self.key: str = None
         self.input_path: Path = None
-        self.output_path: Path = None
-        self.temp_mux_path: Path = temp_mux_path
+        self.output_path: Path = path
         self.isdrm: bool = isdrm
         self.subs: dict[str, Path] = self.dl_obj.__dict__.get("subtitle") or {}
         self.short_input_output_path_dict: dict[str, str] = {}
@@ -118,7 +117,7 @@ class FFmpegMuxer:
         else:
             video_short: str = get_short_path_name(self.dl_obj.video)
             audio_short: str = get_short_path_name(self.dl_obj.audio)
-            output_short: str = get_short_path_name(self.temp_mux_path)
+            output_short: str = get_short_path_name(self.output_path)
             self.short_input_output_path_dict: dict[str, str] = {
                 "video": video_short,
                 "audio": audio_short,
