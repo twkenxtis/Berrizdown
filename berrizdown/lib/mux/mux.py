@@ -69,6 +69,8 @@ class FFmpegMuxer:
         elif paramstore.get("skip_merge") is True:
             logger.info(f"{Color.fg('light_gray')}Skip muxing{Color.reset()}")
             return False
+        elif paramstore.get("subs_only") is True:
+            return False
         
         console: Console = Console()
         

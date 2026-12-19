@@ -615,7 +615,7 @@ class Start_Download_Queue:
             video_file_path: Path = await resolve_conflict_path(Path(output_dir) / video_file_name)
 
             muxer: FFmpegMuxer = FFmpegMuxer(video_file_path, self.playback_info.is_drm, self.dl_obj, self.decryption_key)
-            if not await muxer.mux_main() and not (paramstore.get("skip_merge") or paramstore.get("skip_mux")):
+            if not await muxer.mux_main() and not (paramstore.get("skip_merge") or paramstore.get("skip_mux") or paramstore.get("subs_only")):
                 raise RuntimeError("Mux Fail")
 
             if any(paramstore.get(k) for k in ("skip_merge", "skip_mux", "no_key_drm")):
