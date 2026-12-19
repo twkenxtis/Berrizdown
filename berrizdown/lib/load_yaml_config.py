@@ -200,10 +200,10 @@ class ConfigLoader:
 
         # Field configurations
         CONTAINER_FIELDS = {
-            "mux": {"default": "ffmpeg", "allowed": ["ffmpeg", "mkvtoolnix"]},
+            "mux": {"default": "PyAV", "allowed": ["ffmpeg", "mkvtoolnix", "pyav"]},
             "video": {
                 "default": None,
-                "allowed": ["ts", "mp4", "mov", "m4v", "mkv", "avi"],
+                "allowed": ["ts", "mp4", "mov", "m4v", "mkv"],
                 "required": True,
             },
             "decryption-engine": {
@@ -749,6 +749,10 @@ def tools_check() -> None:
         tools.pop("ffmpeg", None)
     elif CFG["Container"]["mux"] == "ffmpeg":
         tools.pop("mkvmerge", None)
+    elif CFG["Container"]["mux"] == "pyav":
+        tools.pop("mkvmerge", None)
+        tools.pop("ffmpeg", None)
+
     if _check_tool_version(["ffmpeg", "-version"]):
         # 版本檢查成功，不再需要檢查路徑
         paramstore._store["ffmpeg_path_ok"] = True
