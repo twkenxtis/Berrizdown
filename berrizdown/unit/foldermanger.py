@@ -73,7 +73,7 @@ class IMGFolderManager:
         self.base_dir: Path = self.get_base_dir()
 
     def get_base_dir(self) -> Path:
-        cm_folder_name = FilenameSanitizer.sanitize_filename(cm_folder_name)
+        cm_folder_name = FilenameSanitizer.sanitize_filename(self.custom_community_name)
         match paramstore.get("nosubfolder"):
             case True:
                 return BASEDIR / cm_folder_name
