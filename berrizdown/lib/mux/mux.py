@@ -550,8 +550,10 @@ class FFmpegMuxer:
         try:
             import heapq
             import io
+            import os
             import re
             import struct
+            import uuid
             from fractions import Fraction
             import av
         except ImportError:
@@ -562,9 +564,12 @@ class FFmpegMuxer:
         video_path = self.short_input_output_path_dict.get("video")
         audio_path = self.short_input_output_path_dict.get("audio")
 
+        final_output_path = Path(self.output_path)
+        temp_output_path = final_output_path.parent / f"temp_mux_{uuid.uuid4().hex[:8]}{final_output_path.suffix}"
+
         novideo = bool(paramstore.get("novideo"))
         noaudio = bool(paramstore.get("noaudio"))
-        ext = Path(str(output_path)).suffix.lower().lstrip(".")
+        ext = final_output_path.suffix.lower().lstrip(".")
 
         # 固定容器分類
         is_mp4_family = ext in {"mp4", "mov", "m4v"}
@@ -762,7 +767,7 @@ class FFmpegMuxer:
             if ext in {"mp4", "m4v"}:
                 out_options["movflags"] = "+faststart"
 
-            output_container = av.open(str(output_path), mode="w", options=out_options)
+            output_container = av.open(str(temp_output_path), mode="w", options=out_options)
 
             def _make_gen(container, in_stream, out_stream, is_sub: bool = False):
                 last_dts = None
@@ -770,10 +775,17 @@ class FFmpegMuxer:
                 for pkt in container.demux(in_stream):
                     if pkt.dts is None:
                         continue
-                    if is_sub:
-                        if last_dts is not None and pkt.dts <= last_dts:
+                    # 確保 pts 不會小於 dts
+                    if pkt.pts is not None and pkt.pts < pkt.dts:
+                        pkt.pts = pkt.dts
+                    # 確保 dts 嚴格遞增（避免重複或倒退導致 returned 22）
+                    if last_dts is not None and pkt.dts <= last_dts:
+                        if is_sub:
                             continue
-                        last_dts = pkt.dts
+                        pkt.dts = last_dts + 1
+                        if pkt.pts is not None and pkt.pts < pkt.dts:
+                            pkt.pts = pkt.dts
+                    last_dts = pkt.dts
                     t_sec = (pkt.dts if pkt.pts is None else min(pkt.dts, pkt.pts)) * tb
                     yield t_sec, pkt, out_stream
 
@@ -895,10 +907,13 @@ class FFmpegMuxer:
 
             output_container.close()
             output_container = None
+
+            os.replace(temp_output_path, final_output_path)
             return True
 
         except Exception as e:
             logger.error(f"PyAV mux error: {e}")
+            temp_output_path.unlink(missing_ok=True)
             return False
 
         finally:
