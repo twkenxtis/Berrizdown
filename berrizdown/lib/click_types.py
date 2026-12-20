@@ -124,6 +124,7 @@ known_flags: list[str] = [
     "--cookies",
     "-sl",
     "--slang",
+    "--verbose",
 ]
 
 
@@ -477,6 +478,13 @@ def apply_no_info(ctx, param, value):
     is_flag=True,
     help="When subtitle mux to MKV, keep sub file after done [default: false]",
 )
+@click.option(
+    "--verbose",
+    "verbose",
+    type=bool,
+    is_flag=True,
+    help="verbose mode",
+)
 @click.argument("unknown", nargs=-1, type=click.UNPROCESSED)
 @click.pass_context
 def main(
@@ -530,6 +538,7 @@ def main(
     keepsubs: bool,
     cookies_userinput: str,
     slang: str|list,
+    verbose: bool,
     unknown: tuple,
 ) -> None:
     global _global_args
@@ -585,6 +594,7 @@ def main(
         "keep-subs": keepsubs,
         "cookies_userinput": cookies_userinput,
         "slang": slang,
+        "verbose": verbose,
     }
     ctx.obj = args_dict
     _global_args = args_dict
@@ -601,13 +611,13 @@ def main(
         suggest_unknown_args(filtered, known_flags)
         raise ValueError("Invalid args error exit")
     
-    logger.info(f"{Color.fg('mint')}Arguments parsed successfully{Color.reset()}")
+    # logger.info(f"{Color.fg('mint')}Arguments parsed successfully{Color.reset()}")
 
     from berrizdown.static.parameter import paramstore
     
     if urls:
-        paramstore._store["click_urls"] = urls
-    
+            paramstore._store["click_urls"] = urls
+        
     if has_key:
         paramstore._store["key"] = True
 
@@ -741,6 +751,10 @@ def main(
     else:
         paramstore._store["cookies_userinput_bool"] = False
 
+    if verbose:
+        paramstore._store["verbose"] = True
+    else:
+        paramstore._store["verbose"] = False
 
 def had_key() -> bool:
     """是否顯示金鑰並跳過下載"""
@@ -961,6 +975,10 @@ def subs_only() -> bool|None:
 
 def keepsubs() -> bool:
     return _get_arg("keepsubs", False)
+
+
+def verbose() -> bool:
+    return _get_arg("verbose", False)
 
 
 def cookies_userinput() -> str:

@@ -4,12 +4,14 @@ from functools import cached_property
 from typing import Any
 
 import orjson
+
 from berrizdown.lib.__init__ import (
     File_date_time_formact,
     printer_video_folder_path_info,
     resolve_conflict_path,
 )
 from berrizdown.lib.path import Path
+from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
 from berrizdown.lib.save_json_data import save_json_data
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
@@ -35,17 +37,15 @@ class MainProcessor:
         total: int,
         custom_community_name: str,
         community_name: str,
-        input_community_name: str,
     ):
         self._community_name: str = community_name
         self._custom_community_name: str = custom_community_name
-        self._input_community_name: str = input_community_name
         self._notice_media = notice_media
         self.folder_path: Path = Path(folder)
         self.total = total
 
     @cached_property
-    def fetcher(self) -> "NoticeINFOFetcher":
+    def fetcher(self) -> NoticeINFOFetcher:
         return self._notice_media["fetcher"]
 
     @cached_property
@@ -57,12 +57,8 @@ class MainProcessor:
         return self._custom_community_name or self._community_name
 
     @cached_property
-    def input_community_name(self) -> str:
-        return self._input_community_name
-
-    @cached_property
-    def FDTF(self) -> "File_date_time_formact":
-        return File_date_time_formact(self.fetcher, "NOTICE", self.community_name, self.input_community_name)
+    def FDTF(self) -> File_date_time_formact:
+        return File_date_time_formact(self.fetcher, "NOTICE", self.community_name)
 
     @cached_property
     def json_file_name(self) -> str:
@@ -81,7 +77,7 @@ class MainProcessor:
         return FilenameSanitizer.sanitize_filename(self.fetcher.get_title())
 
     @cached_property
-    def DownloadImage(self) -> "DownloadImage":
+    def DownloadImage(self) -> DownloadImage:
         return DownloadImage(
             self.body,
             self.folder_path,
@@ -147,14 +143,15 @@ class MainProcessor:
 
 
 class RunNotice:
-    def __init__(self, selected_media: list[dict], input_communityname: str):
-        self.input_community_name = input_communityname
+    def __init__(self, selected_media: list[dict], communityname: str, custom_community_name: str):
+        self.communityname: str = communityname
+        self.custom_community_name: str = custom_community_name
         self.selected_media: list[dict[str, Any]] = selected_media
         self.folder_name = set()
 
     @cached_property
     def folder_manager(self) -> NOTICEFolderManager:
-        return NOTICEFolderManager(self.input_community_name)
+        return NOTICEFolderManager(self.communityname, self.custom_community_name)
 
     async def run_notice_dl(self) -> None:
         """Top Async ENTER"""
@@ -163,7 +160,22 @@ class RunNotice:
         if paramstore.get("nodl") is True:
             logger.info(f"{Color.fg('light_gray')}Skip downloading{Color.reset()} {Color.fg('light_gray')}NOTICE")
 
+        total_notices = len(self.selected_media)
+        manager = MultiTrackProgressManager()
+        batch_bar = None
+        completed = 0
+        lock = asyncio.Lock()
+
+        if total_notices > 0 and paramstore.get("nodl") is not True:
+            batch_bar = manager.create_progress_bar(
+                track_type="notices",
+                total=total_notices,
+                video_duration="",
+            )
+            manager.start()
+
         async def process(index: dict[str, Any]) -> str:
+            nonlocal completed
             async with semaphore:
                 try:
                     notice_media: dict | None = await self.notice_media(index)
@@ -189,9 +201,21 @@ class RunNotice:
                 except asyncio.CancelledError:
                     await self.handle_cancel()
                     raise asyncio.CancelledError
+                finally:
+                    if batch_bar is not None:
+                        async with lock:
+                            completed += 1
+                            if "notices" not in manager.progress_bars:
+                                manager.progress_bars["notices"] = batch_bar
+                            batch_bar.update(progress=completed)
+                            manager.update(force=(completed >= total_notices))
 
-        tasks = [asyncio.create_task(process(index)) for index in self.selected_media]
-        await asyncio.gather(*tasks)
+        try:
+            tasks = [asyncio.create_task(process(index)) for index in self.selected_media]
+            await asyncio.gather(*tasks)
+        finally:
+            if batch_bar is not None:
+                manager.stop()
 
     async def notice_media(self, index: dict[str, Any]) -> dict[str, Any]:
         data = await self.get_notice_info(index, index["mediaId"], index["communityId"])
@@ -229,4 +253,5 @@ class RunNotice:
         custom_community_name: str,
         community_name: str,
     ) -> None:
-        logger.info(f"{Color.fg('magenta')}{notice_media['safe_title']} {Color.fg('cyan')}{custom_community_name or community_name} {Color.fg('gray')}{notice_media['notice_list']['mediaId']}{Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"{Color.fg('magenta')}{notice_media['safe_title']} {Color.fg('cyan')}{custom_community_name or community_name} {Color.fg('gray')}{notice_media['notice_list']['mediaId']}{Color.reset()}")

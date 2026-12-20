@@ -14,21 +14,14 @@ from berrizdown.static.PlaybackInfo import LivePlaybackInfo, PlaybackInfo
 from berrizdown.static.PublicInfo import PublicInfo
 from berrizdown.unit.handle.handle_log import setup_logging
 from berrizdown.unit.http.request_berriz_api import Live, Playback_info, Public_context
-from berrizdown.unit.media.console_print import print_title
+from berrizdown.unit.media.console_print_rich import print_title
 from berrizdown.unit.media.drm_typing_dict import LivePlaybackResponse, PlaybackResponse, PublicResponse, SelectedMedia
 from berrizdown.unit.media.keyhandle import Key_handle
 
 logger = setup_logging("drm", "tomato")
 
 
-async def start_download(
-    public_info: PublicInfo,
-    playback_info: PlaybackInfo,
-    decryption_key: list[str],
-    raw_mpd: Any,
-    raw_hls: str,
-    input_community_name: str,
-) -> None:
+async def start_download(public_info: PublicInfo, playback_info: PlaybackInfo, decryption_key: list[str], raw_mpd: Any, raw_hls: str, community_name: str, custom_community_name: str) -> None:
     if playback_info.code != "0000":
         logger.info("Skip download video")
     elif paramstore.get("key") is True:
@@ -41,24 +34,20 @@ async def start_download(
                 playback_info,
                 raw_mpd,
                 raw_hls,
-                input_community_name,
+                community_name,
+                custom_community_name,
             ).run_dl()
         else:
             logger.error(f"DASH:{playback_info.dash_playback_url}, HLS:{playback_info.hls_playback_url} any url not vaild")
 
 
 class BerrizProcessor:
-    def __init__(
-        self,
-        media_id: str,
-        media_type: str,
-        selected_media: SelectedMedia,
-        input_community_name: str,
-    ):
+    def __init__(self, media_id: str, media_type: str, selected_media: SelectedMedia, community_name: str, custom_community_name: str):
         self.media_id: str = media_id
         self.media_type: str = media_type
         self.selected_media: SelectedMedia = selected_media
-        self.input_community_name: str = input_community_name
+        self.community_name: str = community_name
+        self.custom_community_name: str = custom_community_name
 
     @cached_property
     def Live(self) -> Live:
@@ -156,14 +145,7 @@ class BerrizProcessor:
         key, raw_hls, raw_mpd = await self.drm_handle(playback_info, public_info)
 
         if any((raw_hls, raw_mpd)):
-            await start_download(
-                public_info,
-                playback_info,
-                key,
-                raw_mpd,
-                raw_hls,
-                self.input_community_name,
-            )
+            await start_download(public_info, playback_info, key, raw_mpd, raw_hls, self.community_name, self.custom_community_name)
         else:
             missing = {
                 "raw_mpd": raw_mpd,

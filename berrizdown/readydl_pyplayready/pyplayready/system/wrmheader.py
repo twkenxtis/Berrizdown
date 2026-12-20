@@ -32,11 +32,7 @@ class WRMHeader:
 
         @classmethod
         def load(cls, value: str, alg_id: str, checksum: Optional[str]):
-            return cls(
-                value=UUID(bytes_le=base64.b64decode(value)),
-                alg_id=cls.AlgId(alg_id),
-                checksum=base64.b64decode(checksum) if checksum else None
-            )
+            return cls(value=UUID(bytes_le=base64.b64decode(value)), alg_id=cls.AlgId(alg_id), checksum=base64.b64decode(checksum) if checksum else None)
 
         def __repr__(self):
             return f'SignedKeyID(value="{self.value}", alg_id={self.alg_id}, checksum={self.checksum})'
@@ -57,7 +53,7 @@ class WRMHeader:
                     buffer = hashlib.sha1(buffer).digest()
                 checksum = buffer[:7]
             else:
-                raise InvalidChecksum("Algorithm ID must be either \"AESCTR\" or \"COCKTAIL\"")
+                raise InvalidChecksum('Algorithm ID must be either "AESCTR" or "COCKTAIL"')
 
             return checksum == self.checksum
 

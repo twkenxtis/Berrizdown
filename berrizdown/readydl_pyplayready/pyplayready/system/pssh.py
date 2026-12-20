@@ -2,8 +2,7 @@ import base64
 from typing import Union, List
 from uuid import UUID
 
-from construct import Struct, Int32ul, Int16ul, this, Bytes, Switch, Int8ub, Int24ub, Int32ub, Const, Container, \
-    ConstructError, Rebuild, Default, If, PrefixedArray, Prefixed, GreedyBytes
+from construct import Struct, Int32ul, Int16ul, this, Bytes, Switch, Int8ub, Int24ub, Int32ub, Const, Container, ConstructError, Rebuild, Default, If, PrefixedArray, Prefixed, GreedyBytes
 
 from berrizdown.readydl_pyplayready.pyplayready.misc.exceptions import InvalidPssh
 from berrizdown.readydl_pyplayready.pyplayready.system.wrmheader import WRMHeader
@@ -17,25 +16,12 @@ class _PlayreadyPSSHStructs:
         "flags" / Const(Int24ub, 0),
         "system_id" / Bytes(16),
         "key_ids" / Default(If(this.version == 1, PrefixedArray(Int32ub, Bytes(16))), None),
-        "data" / Prefixed(Int32ub, GreedyBytes)
+        "data" / Prefixed(Int32ub, GreedyBytes),
     )
 
-    PlayreadyObject = Struct(
-        "type" / Int16ul,
-        "length" / Int16ul,
-        "data" / Switch(
-            this.type,
-            {
-                1: Bytes(this.length)
-            },
-            default=Bytes(this.length)
-        )
-    )
+    PlayreadyObject = Struct("type" / Int16ul, "length" / Int16ul, "data" / Switch(this.type, {1: Bytes(this.length)}, default=Bytes(this.length)))
 
-    PlayreadyHeader = Struct(
-        "length" / Int32ul,
-        "records" / PrefixedArray(Int16ul, PlayreadyObject)
-    )
+    PlayreadyHeader = Struct("length" / Int32ul, "records" / PrefixedArray(Int16ul, PlayreadyObject))
 
 
 class PSSH(_PlayreadyPSSHStructs):
@@ -80,14 +66,13 @@ class PSSH(_PlayreadyPSSHStructs):
                 except ConstructError:
                     raise InvalidPssh("Could not parse data as a PSSH Box nor a PlayReady Object")
 
-
     @staticmethod
     def _is_utf_16_le(data: bytes) -> bool:
         if len(data) % 2 != 0:
             return False
 
         try:
-            decoded = data.decode('utf-16-le')
+            decoded = data.decode("utf-16-le")
         except UnicodeDecodeError:
             return False
 
@@ -99,10 +84,4 @@ class PSSH(_PlayreadyPSSHStructs):
 
     @staticmethod
     def _read_playready_objects(header: Container) -> List[WRMHeader]:
-        return list(map(
-            lambda pro: WRMHeader(pro.data),
-            filter(
-                lambda pro: pro.type == 1,
-                header.records
-            )
-        ))
+        return list(map(lambda pro: WRMHeader(pro.data), filter(lambda pro: pro.type == 1, header.records)))

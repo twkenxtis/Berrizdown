@@ -7,6 +7,12 @@ from urllib.parse import urlparse, ParseResult
 from collections import defaultdict
 from typing import Any, ClassVar, Literal, NamedTuple, Never
 from pydantic import BaseModel, Field
+from pydantic import BeforeValidator
+from typing import Annotated
+
+
+def _none_to_empty_list(v):
+    return [] if v is None else v
 from urllib.parse import urlparse
 
 from berrizdown.lib.__init__ import use_proxy
@@ -273,7 +279,7 @@ class PostDetil(BaseModel):
             description: str
             imageUrl: str
             liveImageUrl: str
-            mediaCategoryIdSet: list[int]
+            mediaCategoryIdSet: Annotated[list[int], BeforeValidator(_none_to_empty_list)] = []
             name: str
             pcImageUrl: str
             updatedAt: str
@@ -352,7 +358,7 @@ class PostResponse(BaseModel):
         description: str | None = ""
         imageUrl: str | None = None
         liveImageUrl: str | None = None
-        mediaCategoryIdSet: list[int] = []
+        mediaCategoryIdSet: Annotated[list[int], BeforeValidator(_none_to_empty_list)] = []
         name: str
         pcImageUrl: str | None = None
         updatedAt: str
@@ -490,7 +496,7 @@ class CMT:
         return {
             "contentTypeCode": contentTypeCode,
             "contentId": contentId,
-            "pageSize": "999999999",
+            "pageSize": "100",
             "languageCode": "en",
         }
 
@@ -501,7 +507,7 @@ class CMT:
             return _data.model_dump()["data"]["contents"]
 
         logger.error(
-            f"Fail to get https://svc-api.berriz.in/service/v1/comment/{self.community_id}/artists/comments?contentTypeCode={params['contentTypeCode']}&contentId={params['contentId']}&pageSize=999999999&languageCode=en"
+            f"Fail to get https://svc-api.berriz.in/service/v1/comment/{self.community_id}/artists/comments?contentTypeCode={params['contentTypeCode']}&contentId={params['contentId']}&pageSize=100&languageCode=en"
         )
         return {}
 
@@ -512,7 +518,7 @@ class CMT:
         if _data.code == "0000":
             return _data.model_dump()["data"]["contents"]
 
-        logger.error(f"Fail to get https://svc-api.berriz.in/service/v1/comment/comments/?contentTypeCode={params['contentTypeCode']}&contentId={params['contentId']}&pageSize=999999999&languageCode=en")
+        logger.error(f"Fail to get https://svc-api.berriz.in/service/v1/comment/comments/?contentTypeCode={params['contentTypeCode']}&contentId={params['contentId']}&pageSize=100&languageCode=en")
         return {}
 
     async def comment_replies(self, contentTypeCode: str | int, contentId: str | int, parent_seq: str | int, Force_req_user: bool = False) -> list[dict]|dict:
@@ -531,7 +537,7 @@ class CMT:
             else:
                 return board_replies
 
-        logger.error(f"Fail to get https://svc-api.berriz.in/service/v1/comment/{self.community_id}/artists/{parent_seq}/replies?contentTypeCode={contentTypeCode}&contentId={contentId}&pageSize=999999999&languageCode=en")
+        logger.error(f"Fail to get https://svc-api.berriz.in/service/v1/comment/{self.community_id}/artists/{parent_seq}/replies?contentTypeCode={contentTypeCode}&contentId={contentId}&pageSize=100&languageCode=en")
         return {}
 
     async def request_cmt_info(self, comment_type: str) -> Public_context|dict:
@@ -712,7 +718,7 @@ class POST:
         return {
             "contentTypeCode": contentTypeCode,
             "contentId": contentId,
-            "pageSize": "999999999",
+            "pageSize": "100",
             "languageCode": "en",
         }
 
@@ -948,9 +954,8 @@ class Community_Uniqueness:
         result = []
 
         for cid, srcs in community_groups.items():
-            cm_name: str = await get_community(cid)
-            custom_cm_name: str = await custom_dict(cm_name)
-            result.append({(cid, cm_name, custom_cm_name): srcs})
+            cm_dict: dict | None = await custom_dict(cid)
+            result.append({(cm_dict["communityId"], cm_dict["communityKey"], cm_dict["name"]): srcs})
         """return is single List[Dict]"""
         selected_media_list.photo_list = []
         selected_media_list.post_list = []

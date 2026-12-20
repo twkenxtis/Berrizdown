@@ -39,11 +39,8 @@ def main(version: bool, debug: bool) -> None:
 @click.argument("device_path", type=Path)
 @click.argument("pssh", type=PSSH)
 @click.argument("server", type=str)
-@click.option("-t", "--type", "license_type", type=click.Choice(LicenseType.keys(), case_sensitive=False),
-              default="STREAMING",
-              help="License Type to Request.")
-@click.option("-p", "--privacy", is_flag=True, default=False,
-              help="Use Privacy Mode, off by default.")
+@click.option("-t", "--type", "license_type", type=click.Choice(LicenseType.keys(), case_sensitive=False), default="STREAMING", help="License Type to Request.")
+@click.option("-p", "--privacy", is_flag=True, default=False, help="Use Privacy Mode, off by default.")
 def license_(device_path: Path, pssh: PSSH, server: str, license_type: str, privacy: bool) -> None:
     """
     Make a License Request for PSSH to SERVER using DEVICE.
@@ -79,16 +76,9 @@ def license_(device_path: Path, pssh: PSSH, server: str, license_type: str, priv
 
     if privacy:
         # get service cert for license server via cert challenge
-        service_cert_res = requests.post(
-            url=server,
-            data=cdm.service_certificate_challenge
-        )
+        service_cert_res = requests.post(url=server, data=cdm.service_certificate_challenge)
         if service_cert_res.status_code != 200:
-            log.error(
-                "[-] Failed to get Service Privacy Certificate: [%s] %s",
-                service_cert_res.status_code,
-                service_cert_res.text
-            )
+            log.error("[-] Failed to get Service Privacy Certificate: [%s] %s", service_cert_res.status_code, service_cert_res.text)
             return
         service_cert = service_cert_res.content
         provider_id = cdm.set_service_certificate(session_id, service_cert)
@@ -101,10 +91,7 @@ def license_(device_path: Path, pssh: PSSH, server: str, license_type: str, priv
     log.debug(challenge)
 
     # send license challenge
-    license_res = requests.post(
-        url=server,
-        data=challenge
-    )
+    license_res = requests.post(url=server, data=challenge)
     if license_res.status_code != 200:
         log.error("[-] Failed to send challenge: [%s] %s", license_res.status_code, license_res.text)
         return
@@ -126,8 +113,7 @@ def license_(device_path: Path, pssh: PSSH, server: str, license_type: str, priv
 
 @main.command()
 @click.argument("device", type=Path)
-@click.option("-p", "--privacy", is_flag=True, default=False,
-              help="Use Privacy Mode, off by default.")
+@click.option("-p", "--privacy", is_flag=True, default=False, help="Use Privacy Mode, off by default.")
 @click.pass_context
 def test(ctx: click.Context, device: Path, privacy: bool) -> None:
     """
@@ -140,8 +126,7 @@ def test(ctx: click.Context, device: Path, privacy: bool) -> None:
     """
     # The PSSH is the same for all tracks both video and audio.
     # However, this might not be the case for all services/manifests.
-    pssh = PSSH("AAAAW3Bzc2gAAAAA7e+LqXnWSs6jyCfc1R0h7QAAADsIARIQ62dqu8s0Xpa"
-                "7z2FmMPGj2hoNd2lkZXZpbmVfdGVzdCIQZmtqM2xqYVNkZmFsa3IzaioCSEQyAA==")
+    pssh = PSSH("AAAAW3Bzc2gAAAAA7e+LqXnWSs6jyCfc1R0h7QAAADsIARIQ62dqu8s0Xpa7z2FmMPGj2hoNd2lkZXZpbmVfdGVzdCIQZmtqM2xqYVNkZmFsa3IzaioCSEQyAA==")
 
     # This License Server requires no authorization at all, no cookies, no credentials
     # nothing. This is often not the case for real services.
@@ -153,34 +138,18 @@ def test(ctx: click.Context, device: Path, privacy: bool) -> None:
 
     # this runs the `cdm license` CLI-command code with the data we set above
     # it will print information as it goes to the terminal
-    ctx.invoke(
-        license_,
-        device_path=device,
-        pssh=pssh,
-        server=license_server,
-        license_type=license_type,
-        privacy=privacy
-    )
+    ctx.invoke(license_, device_path=device, pssh=pssh, server=license_server, license_type=license_type, privacy=privacy)
 
 
 @main.command()
-@click.option("-t", "--type", "type_", type=click.Choice([x.name for x in DeviceTypes], case_sensitive=False),
-              required=True, help="Device Type")
+@click.option("-t", "--type", "type_", type=click.Choice([x.name for x in DeviceTypes], case_sensitive=False), required=True, help="Device Type")
 @click.option("-l", "--level", type=click.IntRange(1, 3), required=True, help="Device Security Level")
 @click.option("-k", "--key", type=Path, required=True, help="Device RSA Private Key in PEM or DER format")
 @click.option("-c", "--client_id", type=Path, required=True, help="Widevine ClientIdentification Blob file")
 @click.option("-v", "--vmp", type=Path, default=None, help="Widevine VmpData Blob file")
 @click.option("-o", "--output", type=Path, default=None, help="Output Path or Directory")
 @click.pass_context
-def create_device(
-    ctx: click.Context,
-    type_: str,
-    level: int,
-    key: Path,
-    client_id: Path,
-    vmp: Optional[Path] = None,
-    output: Optional[Path] = None
-) -> None:
+def create_device(ctx: click.Context, type_: str, level: int, key: Path, client_id: Path, vmp: Optional[Path] = None, output: Optional[Path] = None) -> None:
     """
     Create a Widevine Device (.wvd) file from an RSA Private Key (PEM or DER) and Client ID Blob.
     Optionally also a VMP (Verified Media Path) Blob, which will be stored in the Client ID.
@@ -194,13 +163,7 @@ def create_device(
 
     log = logging.getLogger("create-device")
 
-    device = Device(
-        type_=DeviceTypes[type_.upper()],
-        security_level=level,
-        flags=None,
-        private_key=key.read_bytes(),
-        client_id=client_id.read_bytes()
-    )
+    device = Device(type_=DeviceTypes[type_.upper()], security_level=level, flags=None, private_key=key.read_bytes(), client_id=client_id.read_bytes())
 
     if vmp:
         new_vmp_data = vmp.read_bytes()
@@ -291,13 +254,9 @@ def export_device(ctx: click.Context, wvd_path: Path, out_dir: Optional[Path] = 
     log.info(f"Saving to: {out_path}")
 
     device_meta = {
-        "wvd": {
-            "device_type": device.type.name,
-            "security_level": device.security_level,
-            **device.flags
-        },
+        "wvd": {"device_type": device.type.name, "security_level": device.security_level, **device.flags},
         "client_info": {},
-        "capabilities": MessageToDict(device.client_id, preserving_proto_field_name=True)["client_capabilities"]
+        "capabilities": MessageToDict(device.client_id, preserving_proto_field_name=True)["client_capabilities"],
     }
     for client_info in device.client_id.client_info:
         device_meta["client_info"][client_info.name] = client_info.value
@@ -308,13 +267,8 @@ def export_device(ctx: click.Context, wvd_path: Path, out_dir: Optional[Path] = 
 
     if device.private_key:
         private_key_path = out_path / "private_key.pem"
-        private_key_path.write_text(
-            data=device.private_key.export_key().decode(),
-            encoding="utf8"
-        )
-        private_key_path.with_suffix(".der").write_bytes(
-            device.private_key.export_key(format="DER")
-        )
+        private_key_path.write_text(data=device.private_key.export_key().decode(), encoding="utf8")
+        private_key_path.with_suffix(".der").write_bytes(device.private_key.export_key(format="DER"))
         log.info("Exported Private Key as private_key.der and private_key.pem")
     else:
         log.warning("No Private Key available")

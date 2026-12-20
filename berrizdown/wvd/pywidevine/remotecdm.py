@@ -99,9 +99,9 @@ class RemoteCdm(Cdm):
 
     async def test_remote_api(self) -> None:
         async with aiohttp.ClientSession(
-                timeout=aiohttp.ClientTimeout(total=13),
-                headers={"user-agent": f"Berrizdown/{__version__} (+https://github.com/twkenxtis/Berrizdown)"},
-            ) as session:
+            timeout=aiohttp.ClientTimeout(total=13),
+            headers={"user-agent": f"Berrizdown/{__version__} (+https://github.com/twkenxtis/Berrizdown)"},
+        ) as session:
             response = await session.head(self.host)
             if response.status != 200:
                 logger.warning(f"Could not test Remote API version [{response.status}]")

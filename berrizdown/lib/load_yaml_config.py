@@ -200,14 +200,14 @@ class ConfigLoader:
 
         # Field configurations
         CONTAINER_FIELDS = {
-            "mux": {"default": "ffmpeg", "allowed": ["ffmpeg", "mkvtoolnix"]},
+            "mux": {"default": "PyAV", "allowed": ["ffmpeg", "mkvtoolnix", "pyav"]},
             "video": {
                 "default": None,
-                "allowed": ["ts", "mp4", "mov", "m4v", "mkv", "avi"],
+                "allowed": ["ts", "mp4", "mov", "m4v", "mkv"],
                 "required": True,
             },
             "decryption-engine": {
-                "default": "SHAKA_PACKAGER",
+                "default": "pydecrypt",
                 "allowed": None,  # Custom validation via normalize
             },
         }
@@ -749,6 +749,10 @@ def tools_check() -> None:
         tools.pop("ffmpeg", None)
     elif CFG["Container"]["mux"] == "ffmpeg":
         tools.pop("mkvmerge", None)
+    elif CFG["Container"]["mux"] == "pyav":
+        tools.pop("mkvmerge", None)
+        tools.pop("ffmpeg", None)
+
     if _check_tool_version(["ffmpeg", "-version"]):
         # 版本檢查成功，不再需要檢查路徑
         paramstore._store["ffmpeg_path_ok"] = True
@@ -764,6 +768,9 @@ def tools_check() -> None:
     if CFG["Container"]["decryption-engine"] == "mp4decrypt":
         tools.pop("packager", None)
     elif CFG["Container"]["decryption-engine"] == "SHAKA_PACKAGER":
+        tools.pop("mp4decrypt", None)
+    elif CFG["Container"]["decryption-engine"] == "pydecrypt":
+        tools.pop("packager", None)
         tools.pop("mp4decrypt", None)
 
     missing = {name: path for name, path in tools.items() if not os.path.exists(path)}

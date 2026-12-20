@@ -13,6 +13,7 @@ from berrizdown.readydl_pyplayready.pyplayready.system.bcert import CertificateC
 
 class Device:
     """Represents a PlayReady Device (.prd)"""
+
     CURRENT_VERSION = 3
 
     class SecurityLevel(IntEnum):
@@ -20,15 +21,7 @@ class Device:
         SL2000 = 2000
         SL3000 = 3000
 
-    def __init__(
-            self,
-            *_: Any,
-            group_key: Optional[str, bytes, None],
-            encryption_key: Union[str, bytes],
-            signing_key: Union[str, bytes],
-            group_certificate: Union[str, bytes],
-            **__: Any
-    ):
+    def __init__(self, *_: Any, group_key: Optional[str, bytes, None], encryption_key: Union[str, bytes], signing_key: Union[str, bytes], group_certificate: Union[str, bytes], **__: Any):
         if isinstance(group_key, str):
             group_key = base64.b64decode(group_key)
 
@@ -61,10 +54,7 @@ class Device:
             raise ValueError(f"Expecting Bytes or Base64 input, got {data!r}")
 
         parsed = DeviceStructs.prd.parse(data)
-        return cls(**{
-            **parsed,
-            'group_key': parsed.get('group_key', None)
-        })
+        return cls(**{**parsed, "group_key": parsed.get("group_key", None)})
 
     @classmethod
     def load(cls, path: Union[Path, str]) -> Device:
@@ -77,14 +67,16 @@ class Device:
         if self.group_key is None and version == self.CURRENT_VERSION:
             raise OutdatedDevice("Cannot dump device as version 3 without having a group key. Either provide a group key or set argument version=2")
 
-        return DeviceStructs.prd.build(dict(
-            version=version,
-            group_key=self.group_key.dumps() if self.group_key else None,
-            encryption_key=self.encryption_key.dumps(),
-            signing_key=self.signing_key.dumps(),
-            group_certificate_length=len(self.group_certificate.dumps()),
-            group_certificate=self.group_certificate.dumps(),
-        ))
+        return DeviceStructs.prd.build(
+            dict(
+                version=version,
+                group_key=self.group_key.dumps() if self.group_key else None,
+                encryption_key=self.encryption_key.dumps(),
+                signing_key=self.signing_key.dumps(),
+                group_certificate_length=len(self.group_certificate.dumps()),
+                group_certificate=self.group_certificate.dumps(),
+            )
+        )
 
     def dump(self, path: Union[Path, str]) -> None:
         if not isinstance(path, (Path, str)):
@@ -95,4 +87,4 @@ class Device:
 
     def get_name(self) -> str:
         name = f"{self.group_certificate.get_name()}_sl{self.group_certificate.get_security_level()}"
-        return ''.join(char for char in name if (char.isalnum() or char in '_- ')).strip().lower().replace(" ", "_")
+        return "".join(char for char in name if (char.isalnum() or char in "_- ")).strip().lower().replace(" ", "_")

@@ -131,10 +131,8 @@ class FilenameSanitizer:
         upper_base = base_name.upper()
         if upper_base in FilenameSanitizer.WINDOWS_RESERVED_NAMES:
             name = f"_{name}"
-            logger.info(f"Reserved name detected, prefixed with underscore: {name}")
         if name.startswith("-"):
             name = f"_{name[1:]}"
-            logger.info(f"Leading hyphen detected, prefixed with underscore: {name}")
         if not name:
             return "None" if not is_folder else "empty_folder"
         if len(name) > FilenameSanitizer.MAX_FILENAME_LENGTH:

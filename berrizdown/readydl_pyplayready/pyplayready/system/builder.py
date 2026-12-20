@@ -15,7 +15,6 @@ from berrizdown.readydl_pyplayready.pyplayready.system.bcert import CertificateC
 
 
 class XmlBuilder:
-
     @staticmethod
     def _ClientInfo(parent: ET.Element, client_version: str) -> ET.Element:
         ClientInfo = ET.SubElement(parent, "CLIENTINFO")
@@ -65,20 +64,16 @@ class XmlBuilder:
 
     @staticmethod
     def _LicenseAcquisition(
-            parent: ET.Element,
-            wrmheader: str,
-            protocol_version: int,
-            wrmserver_data: bytes,
-            client_data: bytes,
-            client_info: Optional[str] = None,
-            revocation_lists: Optional[List[UUID]] = None,
-            custom_data: Optional[str] = None
+        parent: ET.Element,
+        wrmheader: str,
+        protocol_version: int,
+        wrmserver_data: bytes,
+        client_data: bytes,
+        client_info: Optional[str] = None,
+        revocation_lists: Optional[List[UUID]] = None,
+        custom_data: Optional[str] = None,
     ) -> ET.Element:
-        LA = ET.SubElement(parent, "LA", {
-            "xmlns": "http://schemas.microsoft.com/DRM/2007/03/protocols",
-            "Id": "SignedData",
-            "xml:space": "preserve"
-        })
+        LA = ET.SubElement(parent, "LA", {"xmlns": "http://schemas.microsoft.com/DRM/2007/03/protocols", "Id": "SignedData", "xml:space": "preserve"})
 
         Version = ET.SubElement(LA, "Version")
         Version.text = str(protocol_version)
@@ -102,28 +97,15 @@ class XmlBuilder:
         ClientTime = ET.SubElement(LA, "ClientTime")
         ClientTime.text = str(int(time.time()))
 
-        EncryptedData = ET.SubElement(LA, "EncryptedData", {
-            "xmlns": "http://www.w3.org/2001/04/xmlenc#",
-            "Type": "http://www.w3.org/2001/04/xmlenc#Element"
-        })
-        ET.SubElement(EncryptedData, "EncryptionMethod", {
-            "Algorithm": "http://www.w3.org/2001/04/xmlenc#aes128-cbc"
-        })
+        EncryptedData = ET.SubElement(LA, "EncryptedData", {"xmlns": "http://www.w3.org/2001/04/xmlenc#", "Type": "http://www.w3.org/2001/04/xmlenc#Element"})
+        ET.SubElement(EncryptedData, "EncryptionMethod", {"Algorithm": "http://www.w3.org/2001/04/xmlenc#aes128-cbc"})
 
-        KeyInfo = ET.SubElement(EncryptedData, "KeyInfo", {
-            "xmlns": "http://www.w3.org/2000/09/xmldsig#"
-        })
+        KeyInfo = ET.SubElement(EncryptedData, "KeyInfo", {"xmlns": "http://www.w3.org/2000/09/xmldsig#"})
 
-        EncryptedKey = ET.SubElement(KeyInfo, "EncryptedKey", {
-            "xmlns": "http://www.w3.org/2001/04/xmlenc#"
-        })
-        ET.SubElement(EncryptedKey, "EncryptionMethod", {
-            "Algorithm": "http://schemas.microsoft.com/DRM/2007/03/protocols#ecc256"
-        })
+        EncryptedKey = ET.SubElement(KeyInfo, "EncryptedKey", {"xmlns": "http://www.w3.org/2001/04/xmlenc#"})
+        ET.SubElement(EncryptedKey, "EncryptionMethod", {"Algorithm": "http://schemas.microsoft.com/DRM/2007/03/protocols#ecc256"})
 
-        KeyInfoInner = ET.SubElement(EncryptedKey, "KeyInfo", {
-            "xmlns": "http://www.w3.org/2000/09/xmldsig#"
-        })
+        KeyInfoInner = ET.SubElement(EncryptedKey, "KeyInfo", {"xmlns": "http://www.w3.org/2000/09/xmldsig#"})
         KeyName = ET.SubElement(KeyInfoInner, "KeyName")
         KeyName.text = "WMRMServer"
 
@@ -137,22 +119,12 @@ class XmlBuilder:
 
     @staticmethod
     def _SignedInfo(parent: ET.Element, digest_value: bytes) -> ET.Element:
-        SignedInfo = ET.SubElement(parent, "SignedInfo", {
-            "xmlns": "http://www.w3.org/2000/09/xmldsig#"
-        })
-        ET.SubElement(SignedInfo, "CanonicalizationMethod", {
-            "Algorithm": "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
-        })
-        ET.SubElement(SignedInfo, "SignatureMethod", {
-            "Algorithm": "http://schemas.microsoft.com/DRM/2007/03/protocols#ecdsa-sha256"
-        })
+        SignedInfo = ET.SubElement(parent, "SignedInfo", {"xmlns": "http://www.w3.org/2000/09/xmldsig#"})
+        ET.SubElement(SignedInfo, "CanonicalizationMethod", {"Algorithm": "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"})
+        ET.SubElement(SignedInfo, "SignatureMethod", {"Algorithm": "http://schemas.microsoft.com/DRM/2007/03/protocols#ecdsa-sha256"})
 
-        Reference = ET.SubElement(SignedInfo, "Reference", {
-            "URI": "#SignedData"
-        })
-        ET.SubElement(Reference, "DigestMethod", {
-            "Algorithm": "http://schemas.microsoft.com/DRM/2007/03/protocols#sha256"
-        })
+        Reference = ET.SubElement(SignedInfo, "Reference", {"URI": "#SignedData"})
+        ET.SubElement(Reference, "DigestMethod", {"Algorithm": "http://schemas.microsoft.com/DRM/2007/03/protocols#sha256"})
         DigestValue = ET.SubElement(Reference, "DigestValue")
         DigestValue.text = base64.b64encode(digest_value).decode()
 
@@ -160,61 +132,36 @@ class XmlBuilder:
 
     @staticmethod
     def AcquireLicenseMessage(
-            wrmheader: str,
-            protocol_version: int,
-            wrmserver_data: bytes,
-            client_data: bytes,
-            signing_key: ECCKey,
-            client_info: Optional[str] = None,
-            revocation_lists: Optional[List[UUID]] = None,
-            custom_data: Optional[str] = None
+        wrmheader: str,
+        protocol_version: int,
+        wrmserver_data: bytes,
+        client_data: bytes,
+        signing_key: ECCKey,
+        client_info: Optional[str] = None,
+        revocation_lists: Optional[List[UUID]] = None,
+        custom_data: Optional[str] = None,
     ) -> ET.Element:
-        AcquireLicense = ET.Element("AcquireLicense", {
-            "xmlns": "http://schemas.microsoft.com/DRM/2007/03/protocols"
-        })
+        AcquireLicense = ET.Element("AcquireLicense", {"xmlns": "http://schemas.microsoft.com/DRM/2007/03/protocols"})
 
-        Challenge = ET.SubElement(ET.SubElement(AcquireLicense, "challenge"), "Challenge", {
-            "xmlns": "http://schemas.microsoft.com/DRM/2007/03/protocols/messages"
-        })
+        Challenge = ET.SubElement(ET.SubElement(AcquireLicense, "challenge"), "Challenge", {"xmlns": "http://schemas.microsoft.com/DRM/2007/03/protocols/messages"})
 
         LA = XmlBuilder._LicenseAcquisition(Challenge, wrmheader, protocol_version, wrmserver_data, client_data, client_info, revocation_lists, custom_data)
 
-        Signature = ET.SubElement(Challenge, "Signature", {
-            "xmlns": "http://www.w3.org/2000/09/xmldsig#"
-        })
+        Signature = ET.SubElement(Challenge, "Signature", {"xmlns": "http://www.w3.org/2000/09/xmldsig#"})
 
-        la_xml = ET.tostring(
-            LA,
-            encoding="utf-8",
-            short_empty_elements=False
-        )
+        la_xml = ET.tostring(LA, encoding="utf-8", short_empty_elements=False)
         # I don't like this but re-serializing the WRMHEADER XML could change it
         unescaped_la_xml = html.unescape(la_xml.decode())
         la_digest = hashlib.sha256(unescaped_la_xml.encode()).digest()
 
         SignedInfo = XmlBuilder._SignedInfo(Signature, la_digest)
 
-        signed_info_xml = ET.tostring(
-            SignedInfo,
-            encoding="utf-8",
-            short_empty_elements=False
-        )
+        signed_info_xml = ET.tostring(SignedInfo, encoding="utf-8", short_empty_elements=False)
 
         SignatureValue = ET.SubElement(Signature, "SignatureValue")
-        SignatureValue.text = base64.b64encode(
-            Crypto.ecc256_sign(signing_key, signed_info_xml)
-        ).decode()
+        SignatureValue.text = base64.b64encode(Crypto.ecc256_sign(signing_key, signed_info_xml)).decode()
 
-        ECCKeyValue = ET.SubElement(
-            ET.SubElement(
-                ET.SubElement(
-                    Signature, "KeyInfo", {
-                        "xmlns": "http://www.w3.org/2000/09/xmldsig#"
-                    }
-                ),
-                "KeyValue"
-            ), "ECCKeyValue"
-        )
+        ECCKeyValue = ET.SubElement(ET.SubElement(ET.SubElement(Signature, "KeyInfo", {"xmlns": "http://www.w3.org/2000/09/xmldsig#"}), "KeyValue"), "ECCKeyValue")
 
         PublicKey = ET.SubElement(ECCKeyValue, "PublicKey")
         PublicKey.text = base64.b64encode(signing_key.public_bytes()).decode()
@@ -237,8 +184,4 @@ class XmlBuilder:
         for ree_feature in ree_features:
             ET.SubElement(REE, ree_feature)
 
-        return ET.tostring(
-            Data,
-            encoding="utf-8",
-            short_empty_elements=False
-        ).decode()
+        return ET.tostring(Data, encoding="utf-8", short_empty_elements=False).decode()

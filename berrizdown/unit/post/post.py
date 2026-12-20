@@ -8,6 +8,7 @@ from berrizdown.lib.__init__ import File_date_time_formact, OutputFormatter
 from berrizdown.lib.load_yaml_config import CFG
 from berrizdown.lib.name_metadata import fmt_files, get_image_ext_basename, meta_name
 from berrizdown.lib.path import Path
+from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.__init__ import FilenameSanitizer
@@ -39,7 +40,7 @@ class MainProcessor:
         self.avatar_link: URL = self.post_media["index"]["writer"]["imageUrl"]
         self.body: str = self.post_media["index"]["post"]["body"]
         self.communityId: int = self.post_media["communityId"]
-        self.community_name: str | None = community_name or custom_community_name
+        self.community_name: str | None = custom_community_name
         self.fetcher: Any = post_media["fetcher"]
         self.folder_path: Path = Path(folder)
         self.time: str = self.post_media["publishedAt"]
@@ -88,7 +89,8 @@ class MainProcessor:
         return self.fetcher.get_board_name()
 
     def printer_post_info(self) -> None:
-        logger.info(f"{Color.fg('magenta')}{self.title} {Color.fg('cyan')}{self.community_name} {Color.fg('gray')}{self.post_id}{Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"{Color.fg('magenta')}{self.title} {Color.fg('cyan')}{self.community_name} {Color.fg('gray')}{self.post_id}{Color.reset()}")
 
     async def save_json_file(self, folder_path: Path) -> Path | None:
         self.printer_post_info()
@@ -166,16 +168,17 @@ class MainProcessor:
 
 
 class Run_Post_dl:
-    def __init__(self, selected_media: list[dict], community_name: str):
+    def __init__(self, selected_media: list[dict], community_name: str, custom_community_name: str):
         self.selected_media = selected_media
-        self.input_community_name: str = community_name
+        self.community_name: str = community_name
+        self.custom_community_name: str = custom_community_name
 
     async def img_stage0_process(self, index: dict[str, Any]) -> tuple[Any, Path] | None:
         folder = None
         try:
-            folder, custom_community_name = await POSTFolderManager(index, self.input_community_name).create_folder()
+            folder = await POSTFolderManager(index, self.community_name).create_folder()
             MainProcessor.created_folders.add(folder)
-            MP = MainProcessor(index, folder, self.input_community_name, custom_community_name)
+            MP = MainProcessor(index, folder, self.community_name, self.custom_community_name)
             if folder is None:
                 logger.error(f"Failed to create folder for {MP.title}")
             else:
@@ -261,17 +264,61 @@ class Run_Post_dl:
             logger.info(f"{Color.fg('light_gray')}Skip downloading{Color.reset()} {Color.fg('light_gray')}POST")
             return
 
-        # Separate data into two categories with images and without images
         image_data, none_image_data = self.filter_post_data()
+        items_with_flag = [(item, True) for item in image_data] + [(item, False) for item in none_image_data]
+        total = len(items_with_flag)
+        if total == 0:
+            return
 
-        tasks = []
-        # Items with images
-        for item in image_data:
-            tasks.append(self.process_item(item, has_images=True))
-        # Items without images
-        for item in none_image_data:
-            tasks.append(self.process_item(item, has_images=False))
-        await asyncio.gather(*tasks, return_exceptions=True)
+        manager = MultiTrackProgressManager()
+        had_live = manager.live is not None
+        bar_key = f"posts_{id(self) & 0xFFFF:04x}"
+        bar = manager.create_progress_bar(
+            track_type=bar_key,
+            total=total,
+            video_duration="",
+        )
+        bar.prefix = "posts"
+
+        owns_live = False
+        if not had_live:
+            manager.start()
+            owns_live = manager.live is not None
+        else:
+            manager.update(force=True)
+
+        semaphore = asyncio.Semaphore(7)
+        lock = asyncio.Lock()
+        completed = 0
+
+        async def _run_one(item: dict[str, Any], has_images: bool) -> None:
+            nonlocal completed
+            async with semaphore:
+                try:
+                    await self.process_item(item, has_images=has_images)
+                except asyncio.CancelledError:
+                    # 若有需要可在外層或 process_item 內清理
+                    raise
+                except Exception as e:
+                    logger.exception(f"Error processing post: {e}")
+                finally:
+                    async with lock:
+                        completed += 1
+                        bar.update(progress=completed)
+                        manager.update(force=(completed >= total))
+
+        try:
+            tasks = [asyncio.create_task(_run_one(item, flag)) for item, flag in items_with_flag]
+            await asyncio.gather(*tasks, return_exceptions=True)
+        finally:
+            bar.total = max(1, total)
+            bar.update(progress=bar.total)
+            manager.update(force=True)
+            if owns_live:
+                manager.stop()
+            else:
+                manager.progress_bars.pop(bar_key, None)
+                manager.update(force=True)
 
     async def _stage0_init(self, item: dict[str, Any]) -> tuple[Any, Path] | None:
         # Stage 0 Create folder and initialize MainProcessor

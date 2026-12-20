@@ -355,9 +355,9 @@ class BoardNoticeINFO(BoardMain):
         folder_name: str = OutputFormatter(f"{CFG['donwload_dir_name']['dir_name']}").format(notice_meta)
         return folder_name, d, notice_meta
 
-    async def _get_custom_community_name(self, community_name: str) -> str:
-        temp_custom_name: str | None = await custom_dict(community_name)
-        return temp_custom_name if temp_custom_name is not None else community_name
+    async def _get_custom_community_name(self, cid: int) -> str:
+        cm_dict: dict | None = await custom_dict(cid)
+        return cm_dict["name"]
 
     async def _resolve_community_id(self, community_name: str) -> int:
         temp_raw_id: str | int | None = await get_community(community_name)
@@ -383,7 +383,7 @@ class BoardNoticeINFO(BoardMain):
         safe_title: str = self.FilenameSanitizer.sanitize_filename(title)
         community_name: str = await self.get_commnity_name(cid)
 
-        custom_community_name: str = await self._get_custom_community_name(community_name)
+        custom_community_name: str = await self._get_custom_community_name(cid)
         community_id: int = await self._resolve_community_id(community_name)
 
         folder_name, formact_time_str, video_meta = self.noticeget_folder_name(safe_title, ISO8601, custom_community_name)
@@ -409,7 +409,7 @@ class JsonBuilder:
         self.use_proxy: bool = use_proxy
 
     @cached_property
-    def translate(self) -> "Translate":
+    def translate(self) -> Translate:
         return Translate()
 
     async def build_translated_json(self) -> dict[str, Any | None]:

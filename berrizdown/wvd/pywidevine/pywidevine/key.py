@@ -18,10 +18,7 @@ class Key:
         self.permissions = permissions or []
 
     def __repr__(self) -> str:
-        return "{name}({items})".format(
-            name=self.__class__.__name__,
-            items=", ".join([f"{k}={repr(v)}" for k, v in self.__dict__.items()])
-        )
+        return "{name}({items})".format(name=self.__class__.__name__, items=", ".join([f"{k}={repr(v)}" for k, v in self.__dict__.items()]))
 
     @classmethod
     def from_key_container(cls, key: License.KeyContainer, enc_key: bytes) -> Key:
@@ -32,15 +29,7 @@ class Key:
                 if value == 1:
                     permissions.append(descriptor.name)
 
-        return Key(
-            type_=License.KeyContainer.KeyType.Name(key.type),
-            kid=cls.kid_to_uuid(key.id),
-            key=Padding.unpad(
-                AES.new(enc_key, AES.MODE_CBC, iv=key.iv).decrypt(key.key),
-                16
-            ),
-            permissions=permissions
-        )
+        return Key(type_=License.KeyContainer.KeyType.Name(key.type), kid=cls.kid_to_uuid(key.id), key=Padding.unpad(AES.new(enc_key, AES.MODE_CBC, iv=key.iv).decrypt(key.key), 16), permissions=permissions)
 
     @staticmethod
     def kid_to_uuid(kid: Union[str, bytes]) -> UUID:

@@ -1,9 +1,9 @@
 [project]
 name = "Berrizdown"
-version = "0.2.9"
+version = "0.3.1"
 description = "Image Video Post Comment Berriz download tool "
 readme = "README.md"
-requires-python = "==3.12.*"
+requires-python = "==3.14.*"
 license = "AGPL-3.0-or-later"
 authors = [{ name = "omenbibi", email = "ytiq8nxnm@mozmail.com" }]
 dependencies = [
@@ -13,6 +13,7 @@ dependencies = [
     "aiohttp>=3.12,<4",
     "aioshutil>=1.5,<2",
     "async-lru",
+    "av>=16.1.0",
     "bs4>=0.0.2,<1",
     "certifi>=2025.8,<2027",
     "chardet==7.7.0",
@@ -62,15 +63,15 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["."]
-exclude = ["logs", "tests", "docs"]
+include = ["berrizdown*"]
 
 [tool.ruff]
 line-length = 221
-target-version = "py312"
+target-version = "py314"
+exclude = ["readydl_pyplayready", "wvd", "pywidevine", "pyplayready"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
-exclude = ["readydl_pyplayready", "wvd", "pywidevine", "pyplayready"]
 
 [tool.ruff.format]
 quote-style = "double"

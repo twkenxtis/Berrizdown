@@ -21,19 +21,19 @@ class ECCKey:
     @classmethod
     def generate(cls):
         """Generate a new ECC key pair"""
-        return cls(key=ECC.generate(curve='P-256'))
+        return cls(key=ECC.generate(curve="P-256"))
 
     @classmethod
     def construct(cls, private_key: Union[bytes, int]):
         """Construct an ECC key pair from private/public bytes/ints"""
         if isinstance(private_key, bytes):
-            private_key = int.from_bytes(private_key, 'big')
+            private_key = int.from_bytes(private_key, "big")
         if not isinstance(private_key, int):
             raise ValueError(f"Expecting Bytes or Int input, got {private_key!r}")
 
         # The public key is always derived from the private key; loading the other stuff won't work
         key = ECC.construct(
-            curve='P-256',
+            curve="P-256",
             d=private_key,
         )
 

@@ -104,18 +104,17 @@ class File_date_time_formact:
         fetcher: FetcherType,
         type: str,
         community_name: str|None = None,
-        input_community_name: str|None = None,
     ) -> None:
         self.fm = CFG["output_template"]["date_formact"]
         self.fmt: str = get_timestamp_formact(self.fm)  # %y%m%d_%H-%M
-        self.community_name: str = community_name or input_community_name
+        self.community_name: str = community_name
         match type:
             case "NOTICE":
                 self.nfetcher: object = fetcher
                 self.ntitle: str = self.nfetcher.get_title()
                 self.reservedAt: str = self.nfetcher.get_reservedAt()
                 self.ntime_str: str = get_formatted_publish_date(self.reservedAt, self.fmt)
-                self.ninput_community_name: str = input_community_name
+                self.ninput_community_name: str = self.community_name
             case "POST":
                 self.btitle: str = fetcher["title"]
                 self.updatedAt: str = fetcher["index"]["post"]["updatedAt"]
@@ -267,20 +266,83 @@ def cleanup_empty_parent(folder: Path) -> None:
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def printer_video_folder_path_info(new_path: Path, video_file_name: str, TAG: str = None) -> None:
-    if "Keep all segments in temp folder" in video_file_name:
-        video_file_name = f"{video_file_name} → {new_path}\\temp"
-    if paramstore.get("nodl") is True:
-        logger.info(
-            f"{Color.fg('tomato')}Skip downloading MODE "
-            f"{Color.fg('yellow')}[The folder may be empty]: {Color.reset()}"
-            f"{Color.fg('spring_aqua')}{Path(new_path)}\n　➥ {Color.fg('aquamarine')}{video_file_name}{Color.reset()}"
-        )
-    else:
-        if TAG is None:
-            TAG = f"{Color.fg('bright_magenta')}FILE {Color.reset()}"
-        logger.info(f"{TAG}{Color.fg('yellow')}save to {Color.reset()}{Color.fg('spring_aqua')}{Path(new_path)}\n　➥ {Color.fg('aquamarine')}{video_file_name}{Color.reset()}")
+from rich import box
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
 
+_ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
+_pending_file_logs: list[tuple[Path, str, str]] = []
+
+def _strip_ansi(text: str) -> str:
+    return _ANSI_ESCAPE_RE.sub("", text).strip()
+
+def printer_video_folder_path_info(
+    new_path: Path | None = None,
+    video_file_name: str | None = None,
+    TAG: str | None = None,
+    flush: bool = False,
+) -> None:
+    if "Json" in (TAG or ""):
+        if new_path is not None:
+            new_path = Path(new_path).parent
+    if new_path is not None and video_file_name is not None:
+        normalized_path = Path(new_path)
+
+        # 確保 normalized_path 永遠是資料夾，而非檔案路徑
+        if normalized_path.is_file():
+            normalized_path = normalized_path.parent
+
+        display_name = video_file_name
+        if "Keep all segments in temp folder" in display_name:
+            display_name = f"{display_name} → {normalized_path}\\temp"
+
+        if paramstore.get("nodl") is True and paramstore.get("verbose"):
+            logger.info(
+                f"{Color.fg('tomato')}Skip downloading MODE "
+                f"{Color.fg('yellow')}[The folder may be empty]: {Color.reset()}"
+                f"{Color.fg('spring_aqua')}{normalized_path}\n ➥ {Color.fg('aquamarine')}{display_name}{Color.reset()}"
+            )
+            if not flush:
+                return
+        else:
+            tag_label = _strip_ansi(TAG) if TAG is not None else "FILE"
+            _pending_file_logs.append((normalized_path, tag_label, display_name))
+
+    if not flush or not _pending_file_logs:
+        return
+
+    folders = list(dict.fromkeys(folder for folder, _, _ in _pending_file_logs))
+
+    table = Table(show_header=False, show_edge=False, box=None, padding=(0, 1))
+    table.add_column("Tag", no_wrap=True)
+    table.add_column("Content", no_wrap=False, overflow="ellipsis")
+
+    for i, folder in enumerate(folders):
+        if i:
+            table.add_row(Text(""), Text(""))
+        table.add_row(
+            Text("SAVE TO", style="yellow"),
+            Text(str(folder), style="cyan"),
+        )
+        for folder_key, tag_label, fname in _pending_file_logs:
+            if folder_key != folder:
+                continue
+            table.add_row(
+                Text(f"  {tag_label}", style="bright_magenta"),
+                Text(f"➥ {fname}", style="aquamarine1"),
+            )
+
+    panel = Panel(
+        table,
+        box=box.ROUNDED,
+        border_style="bright_blue",
+        padding=(0, 1),
+        expand=True,
+    )
+    Console().print(panel)
+    _pending_file_logs.clear()
 
 async def resolve_conflict_path(input_path: Path | str) -> Path:
     path = Path(input_path) if not isinstance(input_path, Path) else input_path

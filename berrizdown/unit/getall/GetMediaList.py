@@ -7,7 +7,6 @@ from typing import Any, TypedDict
 from berrizdown.lib.__init__ import use_proxy
 from berrizdown.lib.lock_cookie import cookie_session
 from berrizdown.mystate.fanclub import FanClub
-from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.handle.handle_log import setup_logging
 from berrizdown.unit.http.request_berriz_api import Live, MediaList
@@ -108,7 +107,7 @@ class MediaParser:
         self,
         community_id: int,
         communityname: str,
-        custom_name: str|None,
+        custom_name: str | None,
         time_a: datetime | None,
         time_b: datetime | None,
     ):
@@ -120,7 +119,7 @@ class MediaParser:
         self._fanclub_filter: FanClubFilter | None = None
 
     @property
-    def FanClubFilter(self) -> "FanClubFilter":
+    def FanClubFilter(self) -> FanClubFilter:
         if self._fanclub_filter is None:
             self._fanclub_filter = FanClubFilter()
         return self._fanclub_filter
@@ -128,9 +127,9 @@ class MediaParser:
     async def parse(
         self, _data: dict[str, Any]
     ) -> tuple[
-        list["VODMediaItem"],
-        list["PhotoMediaItem"],
-        list["LiveMediaItem"],
+        list[VODMediaItem],
+        list[PhotoMediaItem],
+        list[LiveMediaItem],
         str | None,
         bool,
     ]:
@@ -212,7 +211,7 @@ class MediaParser:
         vod_list, photo_list, live_list = [], [], []
 
         for item in contents:
-            media: VODMediaItem|LiveMediaItem|PhotoMediaItem = item.get("media")
+            media: VODMediaItem | LiveMediaItem | PhotoMediaItem = item.get("media")
             if not media:
                 raise ValueError("The 'media' field is missing in the media item")
 
@@ -254,7 +253,7 @@ class MediaFetcher:
         self,
         community_id: int,
         communityname: str,
-        custom_name: str|None,
+        custom_name: str | None,
         time_a: datetime | None,
         time_b: datetime | None,
     ):
@@ -279,7 +278,7 @@ class MediaFetcher:
 
     async def get_all_media_lists(
         self,
-    ) -> tuple[list[dict], list[dict], list[dict]]|bool:
+    ) -> tuple[list[dict], list[dict], list[dict]] | bool:
         vod_total: list[dict] = []
         photo_total: list[dict] = []
         live_total: list[dict] = []
@@ -289,7 +288,6 @@ class MediaFetcher:
             media_data, live_data = await self._fetch_data(params)
 
             if not (media_data or live_data):
-                self.error_printer(media_data, live_data)
                 break
 
             # 並行解析 + build params
@@ -319,15 +317,6 @@ class MediaFetcher:
 
         return vod_total, photo_total, live_total
 
-    def error_printer(self, media_data: dict[str, Any], live_data: dict[str, Any]) -> None:
-        if not media_data and live_data:
-            M = "Media data"
-        elif not live_data and media_data:
-            M = "Live data"
-        else:
-            M = "Media and Live data"
-            logger.warning(f"Fail to get 【{Color.fg('light_yellow')}{M}{Color.fg('gold')}】")
-
     async def _fetch_data(self, params: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
         try:
             async with asyncio.TaskGroup() as tg:
@@ -353,7 +342,7 @@ class MediaFetcher:
         return lives, next_params, has_next
 
     async def _build_params(self, cursor: str | None) -> dict[str, Any]:
-        pagesize: int = 999999999
+        pagesize: int = 100
         params: dict[str, Any] = {"pageSize": pagesize, "languageCode": "en"}
         if cursor:
             params["next"] = cursor

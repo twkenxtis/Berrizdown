@@ -1,18 +1,17 @@
 import asyncio
 import random
 from datetime import datetime
-from typing import Any
 from functools import cached_property
-
+from typing import Any
 
 import aiohttp
 import jwt
 
 from berrizdown.cookies.loadcookie import LoadCookie
-from berrizdown.lib.account.login import LoginManager
 from berrizdown.lib.__init__ import use_proxy
-from berrizdown.lib.Proxy import Proxy
+from berrizdown.lib.account.login import LoginManager
 from berrizdown.lib.path import Path
+from berrizdown.lib.Proxy import Proxy
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.static.route import Route
@@ -49,10 +48,10 @@ class Refresh_JWT:
             data: dict[str, Any] = await _send_post_http(self.cookie_bz_r.value)
         except AttributeError:
             return ""
-        
+
         if data is None:
             return None
-        
+
         if data.get("code", "") == "FS_AU4021":
             if Refresh_JWT.fsau4021_log is True:
                 Refresh_JWT.fsau4021_log = False
@@ -160,7 +159,7 @@ async def _get_random_proxy() -> str:
     """Select a random proxy from the proxy list, throttled to one call per second."""
     if use_proxy is not True:
         return ""
-    
+
     raw: str = random.choice(Proxy._load_proxies())
     raw = raw.strip().rstrip(",")
     try:

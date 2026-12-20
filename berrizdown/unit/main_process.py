@@ -84,7 +84,8 @@ notice_dup = DuplicateConfig.get_notice_dup()
 cmt_dup = DuplicateConfig.get_cmt_dup()
 
 
-logger.info(f"Loaded duplicates → {Color.fg('coral')}image: {image_dup}, video: {video_dup}, {Color.fg('coral')}post: {post_dup}, notice: {notice_dup}, cmt: {cmt_dup}{Color.reset()}")
+if paramstore.get("verbose"):
+    logger.info(f"Loaded duplicates → {Color.fg('coral')}image: {image_dup}, video: {video_dup}, {Color.fg('coral')}post: {post_dup}, notice: {notice_dup}, cmt: {cmt_dup}{Color.reset()}")
 
 
 type ProcessorFunc = Callable[[list[Any]], Awaitable[None]]
@@ -97,13 +98,14 @@ class MediaProcessor:
     selected_media: dict[str, Any]
     community_id: int
     community_name: str
+    custom_community_name: str
 
     store: UUIDSetStore = field(default_factory=UUIDSetStore)
     _img_downloader: IMGmediaDownloader = field(init=False)
     _media_processors: dict[str, ProcessorFunc] = field(init=False)
 
     def __post_init__(self) -> None:
-        self._img_downloader = IMGmediaDownloader(self.community_id, self.community_name)
+        self._img_downloader = IMGmediaDownloader(self.community_id, self.community_name, self.custom_community_name)
         self._media_processors: dict[str, ProcessorFunc] = {
             "VOD": self._process_vod_items,
             "LIVE": self._process_vod_items,
@@ -115,10 +117,7 @@ class MediaProcessor:
 
     async def cookie_check(self, media_ids: list[str] | list[tuple[str, str]]) -> bool:
         if cookie_session == {} and paramstore.get("no_cookie") is True:
-            logger.warning(
-                f"{Color.fg('light_gray')}Cookies is required to download "
-                f"{Color.bg('crimson')}videos{Color.reset()}"
-            )
+            logger.warning(f"{Color.fg('light_gray')}Cookies is required to download {Color.bg('crimson')}videos{Color.reset()}")
             logger.info(f"{Color.fg('gold')}Skip {media_ids} video download{Color.reset()}")
             return False
         if cookie_session == {}:
@@ -128,12 +127,13 @@ class MediaProcessor:
     def print_process_items(self, media_ids: list[Any], item_name: str) -> None:
         display: list[tuple[str, str]] = media_ids if len(media_ids) < 14 else media_ids[-13:]
         suffix: str = "" if len(media_ids) < 14 else " ..."
-        logger.info(
-            f"{Color.fg('light_gray')}Processing {item_name} IDs:{Color.reset()} "
-            f"{Color.fg('periwinkle')}{display}{suffix}{Color.reset()} "
-            f"{Color.fg('light_gray')}Count:{Color.reset()} "
-            f"{Color.fg('spring_green')}{len(media_ids)}{Color.reset()}"
-        )
+        if paramstore.get("verbose"):
+            logger.info(
+                f"{Color.fg('light_gray')}Processing {item_name} IDs:{Color.reset()} "
+                f"{Color.fg('periwinkle')}{display}{suffix}{Color.reset()} "
+                f"{Color.fg('light_gray')}Count:{Color.reset()} "
+                f"{Color.fg('spring_green')}{len(media_ids)}{Color.reset()}"
+            )
 
     def add_to_duplicate(self, ids: list[Any]) -> None:
         for media_id in ids:
@@ -156,14 +156,7 @@ class MediaProcessor:
         match paramstore.get("key"):
             case True:
                 self.print_process_items(media_idntype, media_idntype[0][1])
-                tasks = [
-                    asyncio.create_task(
-                        BerrizProcessor(
-                            media_id, media_type, self.selected_media, self.community_name
-                        ).run()
-                    )
-                    for media_id, media_type in media_idntype
-                ]
+                tasks = [asyncio.create_task(BerrizProcessor(media_id, media_type, self.selected_media, self.community_name, self.custom_community_name).run()) for media_id, media_type in media_idntype]
                 await asyncio.gather(*tasks)
             case None:
                 self.print_process_items(media_idntype, "Media")
@@ -174,9 +167,7 @@ class MediaProcessor:
                         await self._handle_choice(media_id)
                         continue
                     if await self.cookie_check(media_idntype):
-                        await BerrizProcessor(
-                            media_id, media_type, self.selected_media, self.community_name
-                        ).run()
+                        await BerrizProcessor(media_id, media_type, self.selected_media, self.community_name, self.custom_community_name).run()
                 if video_dup is False:
                     self.add_to_duplicate(media_id_list)
 
@@ -188,28 +179,26 @@ class MediaProcessor:
 
     async def _process_post_items(self, post_ids: list[str]) -> None:
         self.print_process_items(post_ids, "Post")
-        await Run_Post_dl(self.selected_media["post"], self.community_name).run_post_dl()
+        await Run_Post_dl(self.selected_media["post"], self.community_name, self.custom_community_name).run_post_dl()
         if post_dup is False:
             self.add_to_duplicate(post_ids)
 
     async def _process_notice_items(self, notice_ids: list[str]) -> None:
         self.print_process_items(notice_ids, "Notice")
-        await RunNotice(self.selected_media["notice"], self.community_name).run_notice_dl()
+        await RunNotice(self.selected_media["notice"], self.community_name, self.custom_community_name).run_notice_dl()
         if notice_dup is False:
             self.add_to_duplicate(notice_ids)
 
     async def _process_cmt_items(self, cmt_ids: list[str]) -> None:
         self.print_process_items(cmt_ids, "CMT")
-        await RUN_CMT(self.selected_media["cmt"], self.community_name).run_cmt_dl()
+        await RUN_CMT(self.selected_media["cmt"], self.community_name, self.custom_community_name).run_cmt_dl()
         if cmt_dup is False:
             self.add_to_duplicate(cmt_ids)
 
     async def _check_download_pkl(self, media_id: str | int) -> str | None:
         """Return media_id string if it already exists in the store, else None."""
         media_id_str = str(media_id)
-        active: bool = any(
-            dup is False for dup in (image_dup, video_dup, post_dup, notice_dup, cmt_dup)
-        )
+        active: bool = any(dup is False for dup in (image_dup, video_dup, post_dup, notice_dup, cmt_dup))
         return media_id_str if active and self.store.exists(media_id_str) else None
 
     async def _handle_choice(self, skip_media_id: str) -> None:
@@ -217,11 +206,7 @@ class MediaProcessor:
         for media_type in ("vods", "photos", "lives", "post", "notice", "cmt"):
             for item in self.selected_media.get(media_type, []):
                 raw_media_id = item.get("mediaId")
-                first_media_id = (
-                    raw_media_id[0]
-                    if isinstance(raw_media_id, list) and raw_media_id
-                    else None
-                )
+                first_media_id = raw_media_id[0] if isinstance(raw_media_id, list) and raw_media_id else None
                 candidates = [
                     item.get("mediaId"),
                     item.get("postId"),
@@ -231,20 +216,10 @@ class MediaProcessor:
                 if skip_media_id not in {str(v) for v in candidates if v is not None}:
                     continue
                 title: str = item.get("title", "Unknown Title")
-                media_type_label: str = (
-                    item.get("mediaType") or item.get("contentType") or "Unknown Type"
-                )
-                logger.info(
-                    f"{Color.bg('crimson')}Already exists{Color.reset()}"
-                    f"{Color.fg('light_gray')}, skip download {Color.reset()}"
-                    f"{Color.fg('tomato')}{media_type_label} - "
-                    f"{Color.fg('amber')}{title}{Color.reset()}"
-                )
+                media_type_label: str = item.get("mediaType") or item.get("contentType") or "Unknown Type"
+                logger.info(f"{Color.bg('crimson')}Already exists{Color.reset()}{Color.fg('light_gray')}, skip download {Color.reset()}{Color.fg('tomato')}{media_type_label} - {Color.fg('amber')}{title}{Color.reset()}")
                 print(
-                    f"{Color.bg('spring_aqua')}Disable this function by changing setting ⤵"
-                    f"{Color.reset()}\n"
-                    f"{Color.fg('yellow_ochre')}{Route().YAML_path} "
-                    f"in {Color.fg('forest_green')}[duplicate:overrides]{Color.reset()}"
+                    f"{Color.bg('spring_aqua')}Disable this function by changing setting ⤵{Color.reset()}\n{Color.fg('yellow_ochre')}{Route().YAML_path} in {Color.fg('forest_green')}[duplicate:overrides]{Color.reset()}"
                 )
 
     async def process_media_queue(self, media_queue: MediaQueue) -> None:

@@ -3,11 +3,11 @@ import json
 import logging
 import random
 import re
-import sys
 import ssl
+import sys
 import time
 import uuid
-from functools import lru_cache, cached_property
+from functools import cached_property, lru_cache
 from itertools import repeat
 from typing import Any
 
@@ -125,6 +125,8 @@ class BerrizAPIClient:
 
     def get_session(self) -> aiohttp.ClientSession:
         global _session
+        if _session is not None and _session.closed:
+            _session = None
         if _session is None:
             ssl_ctx = self._create_optimized_ssl_context()
             connector = aiohttp.TCPConnector(
@@ -152,7 +154,9 @@ class BerrizAPIClient:
                 trust_env=True,
             )
 
-            logger.info(f"{Color.fg('sage')}[Generate new session] {Color.fg('fog')}Timeout: {_session.timeout}-Each connect: {connector.limit_per_host} MAX connect: {connector.limit}{Color.reset()}")
+            if paramstore.get("verbose"):
+                logger.info(f"{Color.fg('sage')}[Generate new session] {Color.fg('fog')}Timeout: {_session.timeout}-Each connect: {connector.limit_per_host} MAX connect: {connector.limit}{Color.reset()}")
+
         return _session
 
     async def close_session(self):
@@ -204,7 +208,7 @@ class BerrizAPIClient:
                     cookie["bz_a"] = bz_a
                     return cookie
                 else:
-                    #TODO: input for catch user cooke?
+                    # TODO: input for catch user cooke?
                     logger.error("Cookie is none.")
                     await self.close_session()
                     sys.exit(0)
@@ -285,7 +289,7 @@ class BerrizAPIClient:
                 await self._handle_connection_error(e, attempt, max_retries)
                 attempt += 1
             except asyncio.CancelledError:
-                await self.close_session()
+                raise
 
         logger.error(f"Retry exceeded for {url}")
         return None
@@ -350,13 +354,13 @@ class BerrizAPIClient:
     ) -> dict[str, Any] | None:
         if e.status in (401, 403):
             if e.status == 403 and "svc-api.berriz.in/service/v1/translate/" in url:
-                logger.info(
-                    f"Translate API is often got speed limit error "
-                    f"{Color.bg('tan')}{Color.fg('ruby')}403{Color.bg('tan')} on {Color.reset()}"
-                    f"{Color.fg('orange')} translate endpoint, {Color.reset()}"
-                    f"{Color.fg('khaki')}abandoning request: {Color.reset()}"
-                    f"{Color.fg('bright_gray')} {url}{Color.reset()}"
-                )
+                # logger.info(
+                #     f"Translate API is often got speed limit error "
+                #     f"{Color.bg('tan')}{Color.fg('ruby')}403{Color.bg('tan')} on {Color.reset()}"
+                #     f"{Color.fg('orange')} translate endpoint, {Color.reset()}"
+                #     f"{Color.fg('khaki')}abandoning request: {Color.reset()}"
+                #     f"{Color.fg('bright_gray')} {url}{Color.reset()}"
+                # )
                 return {}
 
             else:
@@ -547,9 +551,8 @@ class Notify(BerrizAPIClient):
 
 
 class My(BerrizAPIClient):
-    
     params: dict[str, str] = {"languageCode": "en"}
-    
+
     async def fetch_location(self, use_proxy: bool) -> dict[str, Any] | None:
         url: str = "https://svc-api.berriz.in/service/v1/my/geo-location"
         d = await self._send_request("get", url, My.params, self.headers, use_proxy, False)
@@ -604,9 +607,8 @@ class My(BerrizAPIClient):
 
 
 class Community(BerrizAPIClient):
-    
     params: dict[str, str] = {"languageCode": "ko"}
-    
+
     async def community_keys(self, use_proxy: bool) -> dict[str, Any] | None:
         url: str = "https://svc-api.berriz.in/service/v1/community/keys"
         d = await self._send_request("get", url, Community.params, self.headers, use_proxy, False)
@@ -806,9 +808,9 @@ class Arits(BerrizAPIClient):
     def __init__(self) -> None:
         self.headers: dict[str, str] = self.header()
         self.params: dict[str, str] = {"languageCode": "en"}
-        
+
     @cached_property
-    def community_id_checker(self) -> "Community_id_checker":
+    def community_id_checker(self) -> Community_id_checker:
         return Community_id_checker
 
     def header(self) -> dict[str, str]:
@@ -856,7 +858,7 @@ class Arits(BerrizAPIClient):
         params: dict[str | int, str | int] = {
             "contentTypeCode": contentTypeCode,
             "contentId": contentId,
-            "pageSize": "999999999",
+            "pageSize": "100",
             "languageCode": "en",
         }
         url: str = f"https://svc-api.berriz.in/service/v1/comment/{community_id}/artists/{parent_seq}/replies"
@@ -1014,8 +1016,8 @@ class TPD_RemoteCDM_Request(BerrizAPIClient):
             "accept": "*/*",
             "x-secret-key": secret,
         }
-        
-    async def get(self, url: str, use_proxy: bool)-> dict[str, Any] | None:
+
+    async def get(self, url: str, use_proxy: bool) -> dict[str, Any] | None:
         d = await self._send_request(
             "get",
             url,
@@ -1028,7 +1030,7 @@ class TPD_RemoteCDM_Request(BerrizAPIClient):
         if d is not None:
             return await handle_response(d)
 
-    async def post(self, url: str, json_data: dict[str, Any], use_proxy: bool)-> dict[str, Any] | None:
+    async def post(self, url: str, json_data: dict[str, Any], use_proxy: bool) -> dict[str, Any] | None:
         d = await self._send_request(
             "post",
             url,
@@ -1041,11 +1043,11 @@ class TPD_RemoteCDM_Request(BerrizAPIClient):
         )
         if d is not None:
             return await handle_response(d)
-        
-        
+
+
 class Community_id_checker:
     def __init__(self, community_id: int | str) -> None:
-        self.input:  int | str = community_id
+        self.input: int | str = community_id
         self.check_community_id()
 
     def check_community_id(self) -> None:

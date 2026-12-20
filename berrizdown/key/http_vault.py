@@ -4,6 +4,7 @@ import httpx
 
 from berrizdown.lib.load_yaml_config import CFG
 from berrizdown.static.color import Color
+from berrizdown.static.parameter import paramstore
 from berrizdown.unit.handle.handle_log import setup_logging
 
 logger = setup_logging("http_vault", "apple_green")
@@ -23,7 +24,8 @@ logger = setup_logging("http_vault", "apple_green")
 class HTTP_API:
     URL = CFG["remote_cdm"][-1]["host"]
 
-    logger.info(f"HTTP_API URL: {URL}")
+    if paramstore.get("verbose"):
+        logger.info(f"HTTP_API URL: {URL}")
 
     def __init__(self) -> None:
         pass

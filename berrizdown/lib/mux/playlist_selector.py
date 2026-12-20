@@ -1,6 +1,6 @@
 from dataclasses import dataclass, replace
 from enum import Enum
-from typing import Any, Optional, Union
+from typing import Any
 
 from InquirerPy import inquirer
 from rich.console import Console
@@ -79,9 +79,10 @@ class PlaylistSelector:
         if self.start_time is not None or self.end_time is not None:
             start_str: str = f"{self.start_time:.2f}s" if self.start_time is not None else "START"
             end_str: str = f"{self.end_time:.2f}s" if self.end_time is not None else "END"
-            logger.info(
-                f"{Color.fg('cyan')}Time range filter enabled: {start_str} → {end_str}. Minor segment count differences between tracks are expected due to codec alignment.{Color.reset()}"
-            )
+            if paramstore.get("verbose"):
+                logger.info(
+                    f"{Color.fg('cyan')}Time range filter enabled: {start_str} → {end_str}. Minor segment count differences between tracks are expected due to codec alignment.{Color.reset()}"
+                )
 
     def _validate_time(self, time_val: float | None, name: str) -> float | None:
         """驗證時間參數"""
@@ -101,10 +102,12 @@ class PlaylistSelector:
         video_codec: str | None = None,
         s_lang_choice: str | list[str] | None = "all",
     ) -> SelectedContent:
-        """"選擇視訊和音訊軌道"""
-        selected_video, video_type = await self._select_single_track(v_resolution_choice, TrackType.VIDEO, video_codec)
+        """選擇視訊和音訊軌道"""
+        selected_video, video_type = await self._select_single_track(v_resolution_choice, TrackType.VIDEO)
         selected_audio, audio_type = await self._select_single_track(a_resolution_choice, TrackType.AUDIO)
-        
+        if s_lang_choice is None:
+            s_lang_choice: str = "all"
+
         if isinstance(s_lang_choice, str):
             s_lang_choice: list[str] = [s_lang_choice]
         elif isinstance(s_lang_choice, list) and len(s_lang_choice) == 0:
@@ -132,20 +135,23 @@ class PlaylistSelector:
                 self.start_time = 0.0
             else:
                 actual_start = self.start_time
-            logger.info(f"Applying time filter: {self.start_time} → {self.end_time}")
+            if paramstore.get("verbose"):
+                logger.info(f"Applying time filter: {self.start_time} → {self.end_time}")
             
             # 分別過濾並獲取實際時間範圍
             selected_video, v_start, v_end = await self._apply_filters(selected_video, video_type)
             selected_audio, a_start, a_end = await self._apply_filters(selected_audio, audio_type)
 
-            if isinstance(selected_sub, list):
+            if isinstance(selected_sub, list) and isinstance(sub_type, list):
                 filtered_sub: list[HLSSubTrack | SubtitleTrack] = []
                 for sub, stype in zip(selected_sub, sub_type):
                     filtered, _, _ = await self._apply_filters(sub, stype)
-                    filtered_sub.append(filtered)
+                    if filtered is not None:
+                        filtered_sub.append(filtered)
                 selected_sub = filtered_sub
             else:
-                selected_sub, _, _ = await self._apply_filters(selected_sub, sub_type)
+                selected_sub, _, _ = await self._apply_filters(selected_sub, sub_type if isinstance(sub_type, str) else None)
+
 
             # 使用影像時間作為基準對GOP
             actual_start: float | None = v_start if v_start is not None else a_start
@@ -153,7 +159,8 @@ class PlaylistSelector:
 
             self._log_filter_results(selected_video, selected_audio, actual_start, actual_end)
         else:
-            logger.info("No time filtering applied")
+            if paramstore.get("verbose"):
+                logger.info("No time filtering applied")
 
         return SelectedContent(
             video_track=selected_video,
@@ -169,126 +176,87 @@ class PlaylistSelector:
         self,
         choice: str,
         track_type: TrackType,
-        codec: str | None = None,
     ) -> tuple[HLSVariant | HLSAudioTrack | HLSSubTrack | MediaTrack | SubtitleTrack | None, str | None]:
         """統一軌道選擇"""
-
-        if choice.lower() == "none":
+        lowered = choice.lower()
+        if lowered == "none":
             return None, None
-        if choice.lower() in {"ask", "as"}:
-            return await self._ask_track(track_type)
+
+        if lowered in {"ask", "as"}:
+            selected = await self._ask_track(track_type)
+            if selected is None:
+                return None, None
+            return await self._auto_select_track(selected, track_type)
+
         return await self._auto_select_track(int(choice), track_type)
 
-    async def _ask_track(
-        self,
-        track_type: TrackType,
-    ) -> tuple[
-        Optional[Union["MediaTrack", list["MediaTrack"]]],
-        Optional[Union[str, list[str]]],
-    ]:
+
+    async def _ask_track(self, track_type: TrackType) -> int | None:
         raw_items: list[tuple] = self._collect_all_track_items(track_type)
         if not raw_items:
             logger.warning("No %s tracks available", track_type.value)
-            return None, None
+            return None
 
-        # 過濾 + 轉換成結構化資料
+        def safe_sort_key(v: Any) -> Any:
+            if v is None:
+                return (2, "")
+            if isinstance(v, (int, float)):
+                return (0, v)
+            return (1, str(v))
+
         items: list[dict[str, Any]] = []
         for raw in raw_items:
             if not isinstance(raw, (list, tuple)) or len(raw) < 6:
                 continue
 
-            def safe_sort_key(v: Any) -> Any:
-                if v is None:
-                    return (2, "")
-                if isinstance(v, (int, float)):
-                    return (0, v)
-                return (1, str(v))
-
-            sort_tuple = (
-                safe_sort_key(raw[0]),
-                safe_sort_key(raw[1]),
-                safe_sort_key(raw[2]),
-            )
+            track = raw[4]
+            if track_type is TrackType.VIDEO:
+                value = int(raw[0]) if isinstance(raw[0], (int, float)) and raw[0] > 0 else int(getattr(track, "height", 0) or 0)
+            else:
+                bw = raw[0] if isinstance(raw[0], (int, float)) and raw[0] > 0 else getattr(track, "bandwidth", 0)
+                value = int(bw) // 1000 if bw else 0
 
             items.append({
-                "sort_key": sort_tuple,
+                "sort_key": (safe_sort_key(raw[0]), safe_sort_key(raw[1]), safe_sort_key(raw[2])),
                 "label": str(raw[3]),
-                "value": raw[4],
-                "display_label": str(raw[5]),
+                "value": value,
             })
 
         if not items:
             logger.warning("No valid %s track items after filtering", track_type.value)
-            return None, None
+            return None
 
-        # 排序
         items.sort(key=lambda d: d["sort_key"])
-
-        # 產生顯示用的選項
-        choices = [f"{i+1:2d}. {it['label']}" for i, it in enumerate(items)]
-        value_map = {choice: (it["value"], it["label"]) for choice, it in zip(choices, items)}
-
-        is_subtitle = track_type is TrackType.SUB
-        prompt_msg = f"Choose {'one or more' if is_subtitle else 'a'} {track_type.value} track [{self.select_mode.upper()}]:"
+        choices = [f"{i + 1:2d}. {it['label']}" for i, it in enumerate(items)]
+        value_map = {choice: it["value"] for choice, it in zip(choices, items)}
 
         try:
-            if is_subtitle:
-                selected = await inquirer.checkbox(
-                    message=prompt_msg,
-                    choices=choices,
-                    default=choices[-1:] if choices else [],
-                ).execute_async()
-
-                if not selected:
-                    logger.info("No subtitle tracks selected or cancelled")
-                    return None, None
-
-                selected_tracks = []
-                selected_labels = []
-                for choice in selected:
-                    track, label = value_map.get(choice, (None, None))
-                    if track is not None:
-                        selected_tracks.append(track)
-                        selected_labels.append(label)
-
-                return (
-                    selected_tracks if selected_tracks else None,
-                    selected_labels if selected_labels else None,
-                )
-
-            # 單選
-            default_choice = choices[-1] if choices else None
             answer = await inquirer.select(
-                message=prompt_msg,
+                message=f"Choose a {track_type.value} track [{self.select_mode.upper()}]:",
                 choices=choices,
-                default=default_choice,
+                default=choices[-1] if choices else None,
             ).execute_async()
-
-            if answer not in value_map:
-                return None, None
-
-            track, label = value_map[answer]
-            return track, label
-
+            return value_map.get(answer)
         except KeyboardInterrupt:
             logger.info("User cancelled track selection")
-            return None, None
+            return None
         except Exception as e:
             logger.exception("Track selection prompt failed: %s", e)
-            return None, None
+            return None
     
     async def _auto_select_track(
         self, target: int, track_type: TrackType
     ) -> tuple[HLSVariant | HLSAudioTrack | HLSSubTrack | MediaTrack | SubtitleTrack | None, str | None]:
         """自動選擇軌道"""
-        candidates: list[tuple, str, Any] = self._collect_all_candidates(target, track_type)
+        candidates: list[tuple[Any, str, int]] = self._collect_all_candidates(target, track_type)
         if not candidates:
             if track_type == TrackType.AUDIO:
                 return await self._fallback_audio_selection(target)
             raise ValueError(f"{track_type.value} track not found for target {target}")
 
         best: tuple = max(candidates, key=lambda x: x[2])
-        logger.info(f"Auto-select {Color.fg('sea_green')}{track_type.value}: {Color.reset()}{Color.fg('light_gray')}[{best[1].upper()}] @ {best[2] // 1000:,} kbps{Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"Auto-select {Color.fg('sea_green')}{track_type.value}: {Color.reset()}{Color.fg('light_gray')}[{best[1].upper()}] @ {best[2] // 1000:,} kbps{Color.reset()}")
         return best[0], best[1]
 
     def _gather_all(self) -> tuple[list[Any], list[str]]:
@@ -313,68 +281,69 @@ class PlaylistSelector:
     async def _select_subtitle_tracks(
         self,
         choice: str | list[str],
-        ) -> tuple[list[Any] | None, list[str] | None]:
-        try:
-            c: str | list[str] = choice.lower()
-        except AttributeError:
-            c: str | list[str] = choice
-        
+    ) -> tuple[list[Any] | None, list[str] | None]:
+        c: str | list[str] = choice.lower() if isinstance(choice, str) else choice
         subs, types = self._gather_all()
-        # types只會同時有一種hls or mpd
-        
-        if isinstance(c, str) and c in {"ask", "as"} or choice == ["ask"]:
-            print(f"{Color.fg("light_gray")}Space: select/deselect; ↑↓: move{Color.reset()}")
-            track, src = await self._ask_track(TrackType.SUB)
-            return track, src
 
-        if isinstance(c, str) and c == "all" or choice == ["all"]:
-            if not subs:
-                logger.warning("No subtitle tracks found")
+        if not subs:
+            logger.warning("No subtitle tracks found")
+            return None, None
+
+        if (isinstance(c, str) and c in {"ask", "as"}) or choice == ["ask"]:
+            print(f"{Color.fg('light_gray')}Space: select/deselect; ↑↓: move{Color.reset()}")
+            choices = [
+                f"{i + 1:2d}. [{stype.upper()}] [{getattr(sub, 'language', 'N/A')}] {getattr(sub, 'name', getattr(sub, 'id', 'Unknown'))}"
+                for i, (sub, stype) in enumerate(zip(subs, types))
+            ]
+            choice_map = {label: (sub, stype) for label, sub, stype in zip(choices, subs, types)}
+            try:
+                selected = await inquirer.checkbox(
+                    message=f"Choose one or more subtitle track [{self.select_mode.upper()}]:",
+                    choices=choices,
+                    default=choices[-1:],
+                ).execute_async()
+            except KeyboardInterrupt:
+                logger.info("User cancelled subtitle selection")
                 return None, None
-            
-            logger.info(
-                f"{Color.fg('sea_green')}subtitle: {Color.reset()}"
-                f"{Color.fg('light_gray')}all ({len(subs)} tracks){Color.reset()}"
-            )
+
+            if not selected:
+                return None, None
+            sel_subs, sel_types = zip(*(choice_map[x] for x in selected))
+            return list(sel_subs), list(sel_types)
+
+        if (isinstance(c, str) and c == "all") or choice == ["all"]:
+            if paramstore.get("verbose"):
+                logger.info(
+                    f"{Color.fg('sea_green')}subtitle: {Color.reset()}"
+                    f"{Color.fg('light_gray')}all ({len(subs)} tracks){Color.reset()}"
+                )
             return subs, types
 
         if isinstance(choice, list) and len(choice) > 0:
             LANG_MAP: dict[str, str] = {
-                "zh-tw": "zh-Hans",
-                "zh-cn": "zh-Hans",
-                "zh-hk": "zh-Hans",
-                "zh-hant": "zh-Hans",
-                "zh-hans": "zh-Hans",
-                "zh": "zh-Hans",
-                "zho": "zh-Hans",
-                "zha": "zh-Hans",
-                "zhs": "zh-Hans",
-                "zcn": "zh-Hans",
-                "cht": "zh-Hant",
-                "chs": "zh-Hant",
-                "cht-tw": "zh-Hant",
-                "chs-tw": "zh-Hant",
-                "cht-cn": "zh-Hant",
-                "chs-cn": "zh-Hant",
-                "ja-jp": "ja",
-                "jp": "ja",
-                "chinese": "zh-Hans",
-                "eng": "en",
-                "kor": "ko",
-                "korea": "ko",
-                "japan": "ja",
-                "jpn": "ja"
+                "zh-tw": "zh-Hans", "zh-cn": "zh-Hans", "zh-hk": "zh-Hans",
+                "zh-hant": "zh-Hans", "zh-hans": "zh-Hans", "zh": "zh-Hans",
+                "zho": "zh-Hans", "zha": "zh-Hans", "zhs": "zh-Hans", "zcn": "zh-Hans",
+                "cht": "zh-Hant", "chs": "zh-Hant", "cht-tw": "zh-Hant",
+                "chs-tw": "zh-Hant", "cht-cn": "zh-Hant", "chs-cn": "zh-Hant",
+                "ja-jp": "ja", "jp": "ja", "japan": "ja", "jpn": "ja",
+                "chinese": "zh-Hans", "eng": "en", "kor": "ko", "korea": "ko",
             }
             VALID_LANGS = {"ko", "ja", "zh-Hans", "en"}
-            c: list[str] = [
+            wanted: list[str] = [
                 n
                 for x in choice
-                for s in x.split(',')
+                for s in x.split(",")
                 if (n := LANG_MAP.get(s.strip().lower(), s.strip().lower())) in VALID_LANGS
             ]
-            # 就地更新 subs 只保留 language 在 s_lang_choice 裡的物件
-            subs[:] = [sub for sub in subs if sub.__dict__.get("language") in c]
-            return subs, types
+            # 同步過濾 subs 與 types，確保 zip 對齊
+            pairs = [(sub, stype) for sub, stype in zip(subs, types) if sub.__dict__.get("language") in wanted]
+            if not pairs:
+                return None, None
+            filtered_subs, filtered_types = zip(*pairs)
+            return list(filtered_subs), list(filtered_types)
+
+        return None, None
     
     def _collect_all_track_items(self, track_type: TrackType) -> list[tuple]:
         """收集所有軌道項目 並在字幕類型下防止重複取得"""
@@ -462,7 +431,7 @@ class PlaylistSelector:
     def _format_audio_item(self, track: Any, source: SourceType) -> tuple | None:
         """音訊軌轉換"""
         lang: str | None = getattr(track, "language", "N/A")
-        bw: str | None = getattr(track, "bandwidth", 0)
+        bw: int = getattr(track, "bandwidth", 0) or 0
 
         if source == SourceType.HLS:
             name: str = getattr(track, "name", "Unknown")
@@ -492,7 +461,7 @@ class PlaylistSelector:
             return (0, 0, 0, text, track, "hls")
         else:
             # SubtitleTrack（MPD）
-            track_id: int = getattr(track, "id", "Unknown")
+            track_id: str | int = getattr(track, "id", "Unknown")
             seg_count: int = len(getattr(track, "segment_urls", []))
             text: str = f"[MPD] [{lang}] {track_id} | {mime} | {seg_count} segs"
             return (0, 0, bw, text, track, "mpd")
@@ -572,7 +541,7 @@ class PlaylistSelector:
                 return track, None, None
 
             # 轉換為 MPD Segment 格式
-            segments: list[SegmentInfo] = self._convert_to_mpd_segments(seg_infos, getattr(track, "timescale", 1) or 1)
+            segments: list[Segment] = self._convert_to_mpd_segments(seg_infos, getattr(track, "timescale", 1) or 1)
             segment_urls: list[str] = [s.url for s in seg_infos]
 
             # SubtitleTrack 沒有 segments 欄位，用 hasattr 保護
@@ -600,7 +569,7 @@ class PlaylistSelector:
             duration: float = getattr(seg, "duration", 0.0)
             seg_start: float = cumulative
             seg_end: float = cumulative + duration
-            
+
             # 使用重疊邏輯判定
             if self._in_time_range(seg_start, seg_end):
                 if actual_start is None:
@@ -623,7 +592,8 @@ class PlaylistSelector:
         if segments:
             actual_start: float = actual_start if actual_start is not None else 0.0
             actual_end: float = actual_end if actual_end is not None else cumulative
-            logger.info(f"HLS: {len(segments)} segments ({actual_start:.2f}s → {actual_end:.2f}s, duration={actual_end - actual_start:.2f}s)")
+            if paramstore.get("verbose"):
+                logger.info(f"HLS: {len(segments)} segments ({actual_start:.2f}s → {actual_end:.2f}s, duration={actual_end - actual_start:.2f}s)")
         else:
             logger.warning("HLS: 0 segments matched time range")
 
@@ -645,8 +615,8 @@ class PlaylistSelector:
         actual_end: float | None = None
         cumulative_time: float = 0.0 # 用於追蹤累積時間 (當 t 不存在時)
 
+        stop = False
         for seg in timeline:
-            # 獲取時間戳 (t 可能不存在,使用累積時間)
             seg_t: float = getattr(seg, "t", int(cumulative_time * timescale))
             seg_d: float = getattr(seg, "d", 0)
             seg_r: float = getattr(seg, "r", 0)
@@ -654,14 +624,13 @@ class PlaylistSelector:
 
             for r in range(repeat_count):
                 current_t: float = seg_t + r * seg_d
-                current_start: float|int = current_t / timescale
-                current_end: float|int = current_start + seg_d / timescale
-                
-                # 使用重疊邏輯判定
+                current_start: float = current_t / timescale
+                current_end: float = current_start + seg_d / timescale
+
                 if self._in_time_range(current_start, current_end):
                     if actual_start is None:
-                        actual_start: float = current_start
-                    actual_end: float = current_end
+                        actual_start = current_start
+                    actual_end = current_end
                     url: str = url_map.get(current_t) or self._generate_segment_url(track, current_t)
                     segments.append(
                         SegmentInfo(
@@ -671,17 +640,21 @@ class PlaylistSelector:
                             index=len(segments),
                         )
                     )
-                elif self.end_time and current_start >= self.end_time + self.TIME_TOLERANCE:
-                    # 已超過結束時間(含容差),提早退出
+                elif self.end_time is not None and current_start >= self.end_time + self.TIME_TOLERANCE:
+                    stop = True
                     break
 
                 cumulative_time = current_end
+
+            if stop:
+                break
 
         # 確保返回值合理
         if segments:
             actual_start: float = actual_start if actual_start is not None else segments[0].start_time
             actual_end: float = actual_end if actual_end is not None else (segments[-1].start_time + segments[-1].duration)
-            logger.info(f"MPD: {len(segments)} segments ({actual_start:.2f}s → {actual_end:.2f}s, duration={actual_end - actual_start:.2f}s)")
+            if paramstore.get("verbose"):
+                logger.info(f"MPD: {len(segments)} segments ({actual_start:.2f}s → {actual_end:.2f}s, duration={actual_end - actual_start:.2f}s)")
         else:
             logger.warning("MPD: 0 segments matched time range")
 
@@ -776,21 +749,26 @@ class PlaylistSelector:
 
         if video and hasattr(video, "segments"):
             v_count: int = len(video.segments)
-            logger.info(f"Video: {v_count} segments selected")
+            if paramstore.get("verbose"):
+                logger.info(f"Video: {v_count} segments selected")
 
         if audio and hasattr(audio, "segments"):
             a_count: int = len(audio.segments)
-            logger.info(f"Audio: {a_count} segments selected")
+            if paramstore.get("verbose"):
+                logger.info(f"Audio: {a_count} segments selected")
 
         if start is not None and end is not None:
-            logger.info(f"Time range: {start:.2f}s → {end:.2f}s (duration: {end - start:.2f}s)")
+            if paramstore.get("verbose"):
+                logger.info(f"Time range: {start:.2f}s → {end:.2f}s (duration: {end - start:.2f}s)")
 
         if v_count > 0 and a_count > 0:
             diff: int = abs(v_count - a_count)
             if diff > 0:
-                logger.info(f"{Color.fg('yellow')}Segment count difference: Video={v_count}, Audio={a_count} (±{diff} segments due to codec alignment, this is normal){Color.reset()}")
+                if paramstore.get("verbose"):
+                    logger.info(f"{Color.fg('yellow')}Segment count difference: Video={v_count}, Audio={a_count} (±{diff} segments due to codec alignment, this is normal){Color.reset()}")
             else:
-                logger.info(f"{Color.fg('green')}Segment counts match perfectly{Color.reset()}")
+                if paramstore.get("verbose"):
+                    logger.info(f"{Color.fg('green')}Segment counts match perfectly{Color.reset()}")
 
     def print_parsed_content(self):
         console: Console = Console(width=120)
@@ -800,7 +778,7 @@ class PlaylistSelector:
                 self._print_source_content(console, source)
 
         for line in capture.get().split("\n"):
-            if line.strip():
+            if line.strip() and paramstore.get("verbose"):
                 logger.info(line)
 
     def _print_overview(self, console: Console):

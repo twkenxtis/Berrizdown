@@ -6,7 +6,6 @@ from platformdirs import user_data_dir
 
 
 class Storage:
-
     @staticmethod
     def _get_initialized_path() -> Path:
         storage_path = Path(user_data_dir("pyplayready", "DevLARLEY"))

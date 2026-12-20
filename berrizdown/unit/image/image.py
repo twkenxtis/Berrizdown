@@ -1,4 +1,5 @@
 import asyncio
+import traceback
 import typing as t
 from asyncio import Task
 from functools import cached_property
@@ -13,6 +14,7 @@ from berrizdown.lib.__init__ import (
 from berrizdown.lib.load_yaml_config import CFG
 from berrizdown.lib.name_metadata import fmt_files, get_image_ext_basename
 from berrizdown.lib.path import Path
+from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
 from berrizdown.lib.save_json_data import save_json_data
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
@@ -35,9 +37,10 @@ ContextList = list[dict[str, Any]]
 class IMGmediaDownloader:
     semaphore: asyncio.Semaphore = asyncio.Semaphore(28)
 
-    def __init__(self, community_id: int, communityname: str) -> None:
-        self.input_community_id: int = community_id
-        self.input_communityname: str = communityname
+    def __init__(self, community_id: int, communityname: str, custom_community_name: str) -> None:
+        self.community_id: int = community_id
+        self.communityname: str = communityname
+        self.custom_community_name: str = custom_community_name
         self._playback_info = None
         self._public_context = None
 
@@ -55,8 +58,8 @@ class IMGmediaDownloader:
 
     async def process_single_media(self, public_ctx: IMG_PublicContext, playback_ctx: IMG_PlaybackContext) -> list[Path] | None:
         async with IMGmediaDownloader.semaphore:
-            folder_mgr: IMGFolderManager = IMGFolderManager(public_ctx, self.input_communityname)
-            parser: ImageUrlParser = ImageUrlParser(public_ctx, playback_ctx, self.input_communityname)
+            folder_mgr: IMGFolderManager = IMGFolderManager(public_ctx, self.communityname, self.custom_community_name)
+            parser: ImageUrlParser = ImageUrlParser(public_ctx, playback_ctx, self.communityname, self.custom_community_name)
             folder, image_meta = await folder_mgr.create_image_folder()
             json_file_name, image_meta = self.json_file_name(public_ctx, image_meta)
             if folder is None:
@@ -68,10 +71,10 @@ class IMGmediaDownloader:
             )
 
     def json_file_name(self, public_ctx: IMG_PublicContext, image_meta: dict[str, str]) -> tuple[str, dict[str, str]]:
-        CP: CachePublicINFO = CachePublicINFO(public_ctx, self.input_communityname)
+        CP: CachePublicINFO = CachePublicINFO(public_ctx, self.communityname)
         image_meta["date"] = get_formatted_publish_date(CP.published_at, fmt_files)
         image_meta["title"] = CP.title
-        image_meta["artis"] = CP.community_name or self.input_communityname
+        image_meta["artis"] = CP.community_name or self.communityname
         json_file_name: str = OutputFormatter(f"{CFG['output_template']['json_file_name']}").format(image_meta)
         self.image_meta: dict[str, str] = image_meta
         return f"{json_file_name}.json", image_meta
@@ -93,8 +96,20 @@ class IMGmediaDownloader:
     async def run_image_dl(self, media_ids: list[str]) -> None:
         if paramstore.get("nodl") is True:
             logger.info(f"{Color.fg('light_gray')}Skip downloading{Color.reset()} {Color.fg('light_gray')}IMAGE")
+            return
+
         download_tasks = [asyncio.create_task(self.fetch_and_process(mid), name=mid) for mid in media_ids]
-        await asyncio.gather(*download_tasks)
+
+        try:
+            results = await asyncio.gather(*download_tasks, return_exceptions=True)
+
+            for task, result in zip(download_tasks, results):
+                if isinstance(result, BaseException):
+                    logger.error(f"Image download failed: {task.get_name()}\n{''.join(traceback.format_exception(result))}")
+        finally:
+            from berrizdown.unit.http.request_berriz_api import BerrizAPIClient
+
+            await BerrizAPIClient().close_session()
 
 
 class ImageUrlParser:
@@ -102,23 +117,17 @@ class ImageUrlParser:
         self,
         public_ctx: IMG_PublicContext,
         _IMG_PlaybackContext: IMG_PlaybackContext,
-        input_communityname: str,
+        communityname: str,
+        custom_community_name: str,
     ) -> None:
         self.IMG_PlaybackContext: IMG_PlaybackContext = _IMG_PlaybackContext
         self.IMG_Publicinfo: IMG_PublicContext = public_ctx
-        self._input_communityname: str = input_communityname
+        self.communityname: str = communityname
+        self.custom_community_name: str = custom_community_name
 
     @cached_property
     def CachePublicINFO(self) -> CachePublicINFO:
-        return CachePublicINFO(self.IMG_Publicinfo, self._input_communityname)
-
-    @cached_property
-    def community_name(self) -> str:
-        return self._input_communityname or self.CachePublicINFO.community_name
-
-    @cached_property
-    def custom_community_name(self) -> str:
-        return self.CachePublicINFO.community_name or self._input_communityname
+        return CachePublicINFO(self.IMG_Publicinfo, self.communityname)
 
     @cached_property
     def fmt(self) -> str:
@@ -129,7 +138,8 @@ class ImageUrlParser:
         return ImageDownloader()
 
     def printer_image_info(self) -> None:
-        logger.info(f"{Color.fg('magenta')}{self.CachePublicINFO.title} {Color.fg('cyan')}{self.community_name} {Color.fg('gray')}{self.CachePublicINFO.media_id}{Color.reset()}")
+        if paramstore.get("verbose"):
+            logger.info(f"{Color.fg('magenta')}{self.CachePublicINFO.title} {Color.fg('cyan')}{self.custom_community_name} {Color.fg('gray')}{self.CachePublicINFO.media_id}{Color.reset()}")
 
     async def image_task(
         self, folder_path: Path | None, image_meta: dict
@@ -163,22 +173,60 @@ class ImageUrlParser:
             task = asyncio.create_task(limited_download(url, image_file_path))
             download_tasks.append(task)
 
+        total_images = len(download_tasks)
+        manager = MultiTrackProgressManager()
+        had_live = manager.live is not None
+        bar_key = f"images_{id(self) & 0xFFFF:04x}"
+        bar = None
+        owns_live = False
+
+        if total_images > 0:
+            bar = manager.create_progress_bar(
+                track_type=bar_key,
+                total=total_images,
+                video_duration="",
+            )
+            bar.prefix = "images"
+            if not had_live:
+                manager.start()
+                owns_live = manager.live is not None
+            else:
+                manager.update(force=True)
+
         success_pairs: list[tuple[Path, bytes]] = []
         errors: list[BaseException] = []
-        for done_future in asyncio.as_completed(download_tasks):
-            try:
-                path, content = await done_future
-                if content is not None:
-                    success_pairs.append((path, content))
-            except Exception as exc:
-                errors.append(exc)
-                logger.exception("image download failed", exc_info=exc)
+        completed = 0
 
-        write_tasks: list[asyncio.Task[None]] = [asyncio.create_task(self.ImageDownloader._write_to_file(resp, path)) for path, resp in success_pairs]
+        try:
+            for done_future in asyncio.as_completed(download_tasks):
+                try:
+                    path, content = await done_future
+                    if content is not None:
+                        success_pairs.append((path, content))
+                except Exception as exc:
+                    errors.append(exc)
+                    logger.exception("image download failed", exc_info=exc)
+                finally:
+                    completed += 1
+                    if bar is not None:
+                        bar.update(progress=completed)
+                        manager.update(force=(completed >= total_images))
+        finally:
+            if bar is not None:
+                bar.total = max(1, total_images)
+                bar.update(progress=bar.total)
+                manager.update(force=True)
+                if owns_live:
+                    manager.stop()
+                else:
+                    manager.progress_bars.pop(bar_key, None)
+                    manager.update(force=True)
+
+        write_tasks: list[Task[None]] = [asyncio.create_task(self.ImageDownloader._write_to_file(resp, path)) for path, resp in success_pairs]
         return write_tasks, success_pairs
 
-    async def json_task(self, json_path: Path) -> list[asyncio.Task[None]]:
-        json_task = [asyncio.create_task(save_json_data(json_path, self.custom_community_name, self.community_name)._write_file(json_path, self.IMG_Publicinfo.to_json()))]
+    async def json_task(self, json_path: Path) -> list[Task[None]]:
+        json_task = [asyncio.create_task(save_json_data(json_path, self.custom_community_name, self.communityname)._write_file(json_path, self.IMG_Publicinfo.to_json()))]
         return json_task
 
     async def parse_and_download(self, folder_path: Path | None, jsonfile_path: Path, image_meta: dict) -> list[Path] | None:

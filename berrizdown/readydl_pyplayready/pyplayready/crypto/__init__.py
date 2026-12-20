@@ -22,36 +22,19 @@ class Crypto:
             raise ValueError(f"Expecting ECCKey or Point input, got {public_key!r}")
 
         if isinstance(plaintext, bytes):
-            plaintext = Point(
-                x=int.from_bytes(plaintext[:32], 'big'),
-                y=int.from_bytes(plaintext[32:64], 'big'),
-                curve=Crypto.curve
-            )
+            plaintext = Point(x=int.from_bytes(plaintext[:32], "big"), y=int.from_bytes(plaintext[32:64], "big"), curve=Crypto.curve)
         if not isinstance(plaintext, Point):
             raise ValueError(f"Expecting Point or Bytes input, got {plaintext!r}")
 
         point1, point2 = ElGamal.encrypt(plaintext, public_key)
-        return b''.join([
-            Util.to_bytes(point1.x),
-            Util.to_bytes(point1.y),
-            Util.to_bytes(point2.x),
-            Util.to_bytes(point2.y)
-        ])
+        return b"".join([Util.to_bytes(point1.x), Util.to_bytes(point1.y), Util.to_bytes(point2.x), Util.to_bytes(point2.y)])
 
     @staticmethod
     def ecc256_decrypt(private_key: ECCKey, ciphertext: Union[Tuple[Point, Point], bytes]) -> bytes:
         if isinstance(ciphertext, bytes):
             ciphertext = (
-                Point(
-                    x=int.from_bytes(ciphertext[:32], 'big'),
-                    y=int.from_bytes(ciphertext[32:64], 'big'),
-                    curve=Crypto.curve
-                ),
-                Point(
-                    x=int.from_bytes(ciphertext[64:96], 'big'),
-                    y=int.from_bytes(ciphertext[96:128], 'big'),
-                    curve=Crypto.curve
-                )
+                Point(x=int.from_bytes(ciphertext[:32], "big"), y=int.from_bytes(ciphertext[32:64], "big"), curve=Crypto.curve),
+                Point(x=int.from_bytes(ciphertext[64:96], "big"), y=int.from_bytes(ciphertext[96:128], "big"), curve=Crypto.curve),
             )
         if not isinstance(ciphertext, Tuple):
             raise ValueError(f"Expecting Tuple[Point, Point] or Bytes input, got {ciphertext!r}")
@@ -71,7 +54,7 @@ class Crypto:
         if not isinstance(data, SHA256Hash):
             raise ValueError(f"Expecting SHA256Hash or Bytes input, got {data!r}")
 
-        signer = DSS.new(private_key, 'fips-186-3')
+        signer = DSS.new(private_key, "fips-186-3")
         return signer.sign(data)
 
     @staticmethod
@@ -86,7 +69,7 @@ class Crypto:
         if not isinstance(data, SHA256Hash):
             raise ValueError(f"Expecting SHA256Hash or Bytes input, got {data!r}")
 
-        verifier = DSS.new(public_key, 'fips-186-3')
+        verifier = DSS.new(public_key, "fips-186-3")
         try:
             verifier.verify(data, signature)
             return True

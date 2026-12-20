@@ -14,11 +14,11 @@ from berrizdown.lib.__init__ import (
 from berrizdown.lib.load_yaml_config import CFG
 from berrizdown.lib.name_metadata import fmt_dir, fmt_files, get_image_ext_basename, meta_name
 from berrizdown.lib.path import Path
+from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
 from berrizdown.lib.save_json_data import save_json_data
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.__init__ import FilenameSanitizer
-from berrizdown.unit.community.community import custom_dict
 from berrizdown.unit.date.date import get_formatted_publish_date
 from berrizdown.unit.foldermanger import CMTFolderManager
 from berrizdown.unit.handle.handle_log import setup_logging
@@ -34,7 +34,7 @@ class CMT:
         self.communityname: str = communityname
 
     @cached_property
-    def filenameSanitizer(self) -> "FilenameSanitizer":
+    def filenameSanitizer(self) -> FilenameSanitizer:
         return FilenameSanitizer()
 
     async def normalize_item(self, item: dict[str, Any]) -> dict[str, Any]:
@@ -69,15 +69,13 @@ class MainProcessor:
         total: int,
         custom_community_name: str,
         community_name: str,
-        input_community_name: str,
         cmt_meta: dict[str, str],
     ):
         self.index: dict[str, Any] = index
         self._cmt_media: dict = cmt_media
         self.folder_path: Path = Path(folder)
-        self._custom_community_name: str = custom_community_name or community_name
-        self._community_name: str = community_name or input_community_name
-        self._input_community_name: str = input_community_name or community_name
+        self._custom_community_name: str = custom_community_name
+        self._community_name: str = community_name
         self.total: int = total
         self.cmt_meta: dict[str, str] = cmt_meta
         self.ImageDownloader: ImageDownloader = ImageDownloader()
@@ -90,10 +88,6 @@ class MainProcessor:
     @cached_property
     def custom_community_name(self) -> str:
         return self._custom_community_name
-
-    @cached_property
-    def input_community_name(self) -> str:
-        return self._input_community_name
 
     @cached_property
     def json_file_name(self) -> str:
@@ -161,14 +155,15 @@ class MainProcessor:
 
 
 class RUN_CMT:
-    def __init__(self, selected_media: list[dict[str, Any]], input_communityname: str) -> None:
-        self.input_community_name = input_communityname
+    def __init__(self, selected_media: list[dict[str, Any]], communityname: str, custom_community_name: str) -> None:
+        self.communityname: str = communityname
+        self.custom_community_name: str = custom_community_name
         self.selected_media: list[dict[str, Any]] = selected_media
         self.folder_name = set()
 
     @cached_property
-    def foldermanger(self) -> "CMTFolderManager":
-        return CMTFolderManager(self.input_community_name)
+    def foldermanger(self) -> CMTFolderManager:
+        return CMTFolderManager(self.communityname, self.custom_community_name)
 
     @cached_property
     def fm(self) -> str:
@@ -186,10 +181,34 @@ class RUN_CMT:
         """Top Async ENTER"""
         semaphore = asyncio.Semaphore(7)
         all_folders: list[Path] = []
-        if paramstore.get("nodl") is True:
+        is_nodl = paramstore.get("nodl") is True
+        if is_nodl:
             logger.info(f"{Color.fg('light_gray')}Skip downloading{Color.reset()} {Color.fg('light_gray')}CMT")
 
+        total_cmts = len(self.selected_media)
+        manager = MultiTrackProgressManager()
+        bar_key = f"cmts_{id(self) & 0xFFFF:04x}"
+        bar = None
+        owns_live = False
+        completed = 0
+        lock = asyncio.Lock()
+
+        if total_cmts > 0 and not is_nodl:
+            had_live = manager.live is not None
+            bar = manager.create_progress_bar(
+                track_type=bar_key,
+                total=total_cmts,
+                video_duration="",
+            )
+            bar.prefix = "cmts"
+            if not had_live:
+                manager.start()
+                owns_live = manager.live is not None
+            else:
+                manager.update(force=True)
+
         async def process(index: dict[str, Any]) -> str:
+            nonlocal completed
             async with semaphore:
                 try:
                     cmt_media: dict = await self.cmt_media(index)
@@ -206,16 +225,34 @@ class RUN_CMT:
                         len(self.selected_media),
                         custom_community_name,
                         community_name,
-                        self.input_community_name,
                         cmt_meta,
                     ).parse_and_download()
                     return "OK"
                 except asyncio.CancelledError:
                     await self.handle_cancel()
                     raise asyncio.CancelledError
+                finally:
+                    if bar is not None:
+                        async with lock:
+                            completed += 1
+                            if bar_key not in manager.progress_bars:
+                                manager.progress_bars[bar_key] = bar
+                            bar.update(progress=completed)
+                            manager.update(force=(completed >= total_cmts))
 
-        tasks = [asyncio.create_task(process(index)) for index in self.selected_media]
-        await asyncio.gather(*tasks)
+        try:
+            tasks = [asyncio.create_task(process(index)) for index in self.selected_media]
+            await asyncio.gather(*tasks)
+        finally:
+            if bar is not None:
+                bar.total = max(1, total_cmts)
+                bar.update(progress=bar.total)
+                manager.update(force=True)
+                if owns_live:
+                    manager.stop()
+                else:
+                    manager.progress_bars.pop(bar_key, None)
+                    manager.update(force=True)
 
     async def cmt_media(self, index: dict[str, Any]) -> dict[str, Any]:
         data = await self.get_cmt_info(index["contentId"])
@@ -233,19 +270,17 @@ class RUN_CMT:
             raise asyncio.CancelledError
 
     async def folder(self, cmt_media: dict[str, Any]) -> tuple[Path, str, str, dict[str, str]]:
-        custom_community_name = await custom_dict(self.input_community_name)
         time_str: str = get_formatted_publish_date(cmt_media["publishedAt"], fmt_dir)
         artis_name: str = cmt_media["userNickname"]
-        if artis_name == custom_community_name:
+        if artis_name == self.custom_community_name:
             artis_name: str = artis_name.lower()
-        cmt_meta: dict[str, str] = meta_name(time_str, cmt_media["title"], custom_community_name, artis_name)
+        cmt_meta: dict[str, str] = meta_name(time_str, cmt_media["title"], self.custom_community_name, artis_name)
         folder_name: str = OutputFormatter(f"{CFG['donwload_dir_name']['dir_name']}").format(cmt_meta)
         folder, community_name = await self.foldermanger.create_folder(
             folder_name,
-            cmt_media["communityId"],
         )
         self.folder_path: Path = Path(folder)
-        return self.folder_path, custom_community_name, community_name, cmt_meta
+        return self.folder_path, self.custom_community_name, community_name, cmt_meta
 
     async def handle_cancel(self) -> None:
         if self.folder_path.parent.iterdir():
@@ -262,12 +297,13 @@ class RUN_CMT:
             await self.foldermanger.create_folder(folder_name, item["communityId"])
 
     def printer_cmtinfo(self, index: dict[str, Any], custom_community_name: str, community_name: str) -> str:
-        logger.info(
-            f"{Color.fg('magenta')}{index['title']} "
-            f"{Color.fg('cyan')}{custom_community_name or community_name} "
-            f"{Color.fg('gray')}{index['mediaId']}{Color.reset()} "
-            f"{Color.fg('yellow')}{index['userNickname']}{Color.reset()}"
-        )
+        if paramstore.get("verbose"):
+            logger.info(
+                f"{Color.fg('magenta')}{index['title']} "
+                f"{Color.fg('cyan')}{custom_community_name or community_name} "
+                f"{Color.fg('gray')}{index['mediaId']}{Color.reset()} "
+                f"{Color.fg('yellow')}{index['userNickname']}{Color.reset()}"
+            )
 
 
 class JsonBuilder:
@@ -282,7 +318,7 @@ class JsonBuilder:
         self.use_proxy: bool = use_proxy
 
     @cached_property
-    def translate(self) -> "Translate":
+    def translate(self) -> Translate:
         return Translate()
 
     async def build_translated_json(self) -> dict[str, Any]:
