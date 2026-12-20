@@ -1,5 +1,6 @@
 import asyncio
 import typing as t
+import traceback
 from asyncio import Task
 from functools import cached_property
 from typing import Any
@@ -57,8 +58,8 @@ class IMGmediaDownloader:
 
     async def process_single_media(self, public_ctx: IMG_PublicContext, playback_ctx: IMG_PlaybackContext) -> list[Path] | None:
         async with IMGmediaDownloader.semaphore:
-            folder_mgr: IMGFolderManager = IMGFolderManager(public_ctx, self.communityname)
-            parser: ImageUrlParser = ImageUrlParser(public_ctx, playback_ctx, self.communityname)
+            folder_mgr: IMGFolderManager = IMGFolderManager(public_ctx, self.communityname, self.custom_community_name)
+            parser: ImageUrlParser = ImageUrlParser(public_ctx, playback_ctx, self.communityname, self.custom_community_name)
             folder, image_meta = await folder_mgr.create_image_folder()
             json_file_name, image_meta = self.json_file_name(public_ctx, image_meta)
             if folder is None:
@@ -104,15 +105,15 @@ class IMGmediaDownloader:
 
         try:
             results = await asyncio.gather(*download_tasks, return_exceptions=True)
+
             for task, result in zip(download_tasks, results):
                 if isinstance(result, BaseException):
-                    logger.exception(
-                        f"image download task failed: {task.get_name()}",
-                        exc_info=result,
+                    logger.error(
+                        f"Image download failed: {task.get_name()}\n"
+                        f"{''.join(traceback.format_exception(result))}"
                     )
         finally:
             from berrizdown.unit.http.request_berriz_api import BerrizAPIClient
-            # 所有圖片下載任務已完成，統一關閉共用 session
             await BerrizAPIClient().close_session()
 
 
@@ -235,7 +236,7 @@ class ImageUrlParser:
     async def json_task(self, json_path: Path) -> list[Task[None]]:
         json_task = [
             asyncio.create_task(
-                save_json_data(json_path, self.custom_community_name, self.community_name)._write_file(
+                save_json_data(json_path, self.custom_community_name, self.communityname)._write_file(
                     json_path, self.IMG_Publicinfo.to_json()
                 )
             )
