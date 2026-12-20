@@ -245,7 +245,6 @@ class MediaDownloader:
     ) -> bool:
         """合併初始化檔與所有分段 依軌道類型分派至對應合併方法"""
         track_dir: Path = self.mada_track_dir_path(track_type, track)
-        output_file: Path = self.base_dir / f"{track_type}.{container}"
 
         init_files: list[Path] = list(track_dir.glob(f"init_{track_type}.*"))
 
@@ -274,19 +273,18 @@ class MediaDownloader:
                 return False
 
         if track_type == "subtitle":
-            return await self.merge_subtitle_track(track, output_file, init_files, segments)
+            return await self.merge_subtitle_track(track, init_files, segments)
 
-        return await self.merge_media_track(track_type, output_file, init_files, segments)
+        return await self.merge_media_track(track_type, init_files, segments)
 
     async def merge_media_track(
         self,
         track_type: str,
-        output_file: Path,
         init_files: list[Path],
         segments: list[Path],
     ) -> bool:
         """二進位合併 video / audio 分段"""
-        result: bool = await MERGE.binary_merge(output_file, init_files, segments, track_type)
+        result: bool = await MERGE.binary_merge(self.base_dir / f"{track_type}.{container}", init_files, segments, track_type)
         logger.debug(
             f"{Color.fg('light_gray')}Merge {track_type} tracks: "
             f"{len(segments)} segments{Color.reset()}"
@@ -294,29 +292,26 @@ class MediaDownloader:
 
         if result:
             if track_type == "audio":
-                self.dl_obj.audio = output_file
+                self.dl_obj.audio = self.base_dir / f"{track_type}.{container}"
             elif track_type == "video":
-                self.dl_obj.video = output_file
+                self.dl_obj.video = self.base_dir / f"{track_type}.{container}"
 
         return result
 
     async def merge_subtitle_track(
         self,
         track: Union[MediaTrack, HLSVariant, HLSSubTrack, SubtitleTrack],
-        output_file: Path,
         init_files: list[Path],
         segments: list[Path],
     ) -> bool:
         """處理字幕軌道並輸出 .srt 檔案"""
         subtitle_str: str = SubtitleProcessor(track, segments).process_subtitle(init_files)
 
-        subtitle_path: Path = output_file.with_name(
-            f"{self.savejsondata.sub_meta(track.language)}"
-            f"{output_file.with_suffix('').suffix}.srt"
-        )
+        subtitle_path: Path = self.base_dir / f"{self.savejsondata.sub_meta(track.language)}.srt"
         if paramstore.get("nosubfolder") is True:
             subtitle_path = subtitle_path.parent / subtitle_path.name
 
+        subtitle_path: Path = await resolve_conflict_path(subtitle_path)
         result: bool = await MERGE.save_subtitle(track.language, subtitle_str, subtitle_path)
 
         if result:
@@ -618,21 +613,35 @@ class Start_Download_Queue:
             if not await muxer.mux_main() and not (paramstore.get("skip_merge") or paramstore.get("skip_mux") or paramstore.get("subs_only")):
                 raise RuntimeError("Mux Fail")
 
-            if any(paramstore.get(k) for k in ("skip_merge", "skip_mux", "no_key_drm")):
+            if any(paramstore.get(k) for k in ("skip_merge", "skip_mux", "no_key_drm")) or (
+                paramstore.get("clean_dl") is False
+            ):
                 self.put_console_output(
                     video_file_path,
                     str(stack),
                     f"{Color.fg('light_mint')}Save-to-dir {Color.reset()}",
                 )
+                if paramstore.get("subs_only"):
+                    for sub_path in (self.dl_obj.__dict__.get("subtitle") or {}).values():
+                        sub_path = Path(sub_path)
+                        self.put_console_output(
+                            sub_path,
+                            sub_path.name,
+                            f"{Color.fg('light_mint')}Subtitle {Color.reset()}",
+                        )
             else:
+                subs_only = paramstore.get("subs_only")
+                target_names = {"subtitle", "video", "audio"}
+
                 folders = set()
                 while stack:
                     match stack.pop():
                         case Path() as p if p.name:
-                            if p.parent.name in {"subtitle", "video", "audio"}:
+                            if p.parent.name in target_names:
                                 folders.add(p.parent)
-                            folders.update(p.parent / name for name in ("subtitle", "video", "audio") if (p.parent / name).is_dir())
-                            shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
+                            folders.update(p.parent / name for name in target_names if (p.parent / name).is_dir())
+                            if not subs_only or p.parent.name in {"video", "audio"}:
+                                shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
                         case dict() as d:
                             stack += d.values()
                         case list() | tuple() | set() as c:
@@ -641,11 +650,20 @@ class Start_Download_Queue:
                 for folder in folders:
                     shutil.rmtree(folder, ignore_errors=True)
 
-                self.put_console_output(
-                    video_file_path,
-                    video_file_path.name,
-                    f"{Color.fg('light_mint')}Video {Color.reset()}",
-                )
+                if subs_only:
+                    for sub_path in (self.dl_obj.__dict__.get("subtitle") or {}).values():
+                        sub_path = Path(sub_path)
+                        self.put_console_output(
+                            sub_path,
+                            sub_path.name,
+                            f"{Color.fg('light_mint')}Subtitle {Color.reset()}",
+                        )
+                else:
+                    self.put_console_output(
+                        video_file_path,
+                        video_file_path.name,
+                        f"{Color.fg('light_mint')}Video {Color.reset()}",
+                    )
         else:
             logger.error("Failed to create output directory.")
             raise ValueError("No output directory")
