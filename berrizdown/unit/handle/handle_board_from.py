@@ -409,7 +409,7 @@ class JsonBuilder:
         self.use_proxy: bool = use_proxy
 
     @cached_property
-    def translate(self) -> "Translate":
+    def translate(self) -> Translate:
         return Translate()
 
     async def build_translated_json(self) -> dict[str, Any | None]:

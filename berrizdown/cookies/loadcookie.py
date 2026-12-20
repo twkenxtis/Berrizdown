@@ -1,7 +1,6 @@
 import http.cookiejar
 import time
 from http.cookiejar import Cookie, MozillaCookieJar
-from typing import Optional
 
 from berrizdown.lib.path import Path
 from berrizdown.static.parameter import paramstore
@@ -23,7 +22,7 @@ DEFAULT_COOKIE: Path = _cookie_path()
 
 
 class LoadCookie:
-    def __init__(self, file_path: Optional[Path] = None):
+    def __init__(self, file_path: Path | None = None):
         self.file_path: Path = file_path or _cookie_path()
         self.domain = DOMAIN
         self.path = "/"
@@ -47,7 +46,7 @@ class LoadCookie:
             logger.error(f"Failed to load cookie file {self.file_path}: {e}")
             self.cj = MozillaCookieJar(str(self.file_path))
 
-    def _find(self, name: str) -> Optional[Cookie]:
+    def _find(self, name: str) -> Cookie | None:
         # 不用 cj._cookies[domain][path][name] 私有結構精確比對：
         # 瀏覽器匯出的 domain 可能是 berriz.in / www.berriz.in，path 也未必是 /
         candidates = [c for c in self.cj if c.name == name]

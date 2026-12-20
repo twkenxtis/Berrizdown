@@ -52,7 +52,7 @@ async def get_clear_key(wv_pssh: str, pr_pssh: str, acquirelicenseassertion_inpu
         prd_path_obj = Path(prd_device_path)
         final_path = prd_path_obj if prd_path_obj.exists() else prd_path_obj.with_name(prd_path_obj.name + ".prd")
 
-        if not prd_path_obj.suffix in (".wvd", ".prd"):
+        if prd_path_obj.suffix not in (".wvd", ".prd"):
             logger.warning(f"PlayReady CDM file not found: {final_path}")
             logger.error(f"{os.getcwd()}\\key\\device\\CDMFILE not match berrizconfig.yaml CDM setting")
             return None
@@ -69,7 +69,7 @@ async def get_clear_key(wv_pssh: str, pr_pssh: str, acquirelicenseassertion_inpu
     if drm_type == "widevine":
         original_path_obj = Path(wv_device_path)
         final_path = original_path_obj if original_path_obj.exists() else original_path_obj.with_name(original_path_obj.name + ".wvd")
-        if not original_path_obj.suffix in (".wvd", ".prd"):
+        if original_path_obj.suffix not in (".wvd", ".prd"):
             logger.warning(f"Widevine CDM file not found. Neither the original path nor the .wvd fallback exists: {str(final_path)}")
             logger.error(f"{os.getcwd()}\\key\\device\\CDMFILE not match berrizconfig.yaml CDM setting")
             return None

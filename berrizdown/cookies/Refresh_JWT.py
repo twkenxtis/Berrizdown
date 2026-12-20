@@ -1,18 +1,17 @@
 import asyncio
 import random
 from datetime import datetime
-from typing import Any
 from functools import cached_property
-
+from typing import Any
 
 import aiohttp
 import jwt
 
 from berrizdown.cookies.loadcookie import LoadCookie
-from berrizdown.lib.account.login import LoginManager
 from berrizdown.lib.__init__ import use_proxy
-from berrizdown.lib.Proxy import Proxy
+from berrizdown.lib.account.login import LoginManager
 from berrizdown.lib.path import Path
+from berrizdown.lib.Proxy import Proxy
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.static.route import Route

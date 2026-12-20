@@ -10,7 +10,7 @@ from berrizdown.lib.lock_cookie import Lock_Cookie, cookie_session
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.handle.handle_log import setup_logging
-from berrizdown.unit.http.request_berriz_api import My, BerrizAPIClient
+from berrizdown.unit.http.request_berriz_api import My
 
 logger = setup_logging("parse_my", "sunrise")
 MY: My = My()

@@ -3,7 +3,7 @@ import base64
 import os
 import time
 from functools import cached_property
-from typing import Any, Optional
+from typing import Any
 
 import jwt
 
@@ -25,7 +25,7 @@ logger = setup_logging("cookies", "firebrick")
 
 
 class Berriz_cookie:
-    _instance: Optional["Berriz_cookie"] = None
+    _instance: Berriz_cookie | None = None
     show_no_cookie_log = True
 
     def __new__(cls):

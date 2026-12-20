@@ -1,6 +1,5 @@
 import re
 
-
 RE_WEBVTT_HEADER = re.compile(r"(?m)^WEBVTT\s*$")
 RE_CUE_TIMING = re.compile(r"^(\d{2}:\d{2}:\d{2}\.\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}\.\d{3})")
 

@@ -67,11 +67,11 @@ include = ["berrizdown*"]
 
 [tool.ruff]
 line-length = 221
-target-version = "py312"
+target-version = "py314"
+exclude = ["readydl_pyplayready", "wvd", "pywidevine", "pyplayready"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
-exclude = ["readydl_pyplayready", "wvd", "pywidevine", "pyplayready"]
 
 [tool.ruff.format]
 quote-style = "double"

@@ -7,7 +7,6 @@ from typing import Any, TypedDict
 from berrizdown.lib.__init__ import use_proxy
 from berrizdown.lib.lock_cookie import cookie_session
 from berrizdown.mystate.fanclub import FanClub
-from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.handle.handle_log import setup_logging
 from berrizdown.unit.http.request_berriz_api import Live, MediaList
@@ -120,7 +119,7 @@ class MediaParser:
         self._fanclub_filter: FanClubFilter | None = None
 
     @property
-    def FanClubFilter(self) -> "FanClubFilter":
+    def FanClubFilter(self) -> FanClubFilter:
         if self._fanclub_filter is None:
             self._fanclub_filter = FanClubFilter()
         return self._fanclub_filter
@@ -128,9 +127,9 @@ class MediaParser:
     async def parse(
         self, _data: dict[str, Any]
     ) -> tuple[
-        list["VODMediaItem"],
-        list["PhotoMediaItem"],
-        list["LiveMediaItem"],
+        list[VODMediaItem],
+        list[PhotoMediaItem],
+        list[LiveMediaItem],
         str | None,
         bool,
     ]:

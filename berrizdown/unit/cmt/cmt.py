@@ -14,12 +14,11 @@ from berrizdown.lib.__init__ import (
 from berrizdown.lib.load_yaml_config import CFG
 from berrizdown.lib.name_metadata import fmt_dir, fmt_files, get_image_ext_basename, meta_name
 from berrizdown.lib.path import Path
-from berrizdown.lib.save_json_data import save_json_data
 from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
+from berrizdown.lib.save_json_data import save_json_data
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.__init__ import FilenameSanitizer
-from berrizdown.unit.community.community import custom_dict
 from berrizdown.unit.date.date import get_formatted_publish_date
 from berrizdown.unit.foldermanger import CMTFolderManager
 from berrizdown.unit.handle.handle_log import setup_logging
@@ -35,7 +34,7 @@ class CMT:
         self.communityname: str = communityname
 
     @cached_property
-    def filenameSanitizer(self) -> "FilenameSanitizer":
+    def filenameSanitizer(self) -> FilenameSanitizer:
         return FilenameSanitizer()
 
     async def normalize_item(self, item: dict[str, Any]) -> dict[str, Any]:
@@ -163,7 +162,7 @@ class RUN_CMT:
         self.folder_name = set()
 
     @cached_property
-    def foldermanger(self) -> "CMTFolderManager":
+    def foldermanger(self) -> CMTFolderManager:
         return CMTFolderManager(self.communityname, self.custom_community_name)
 
     @cached_property
@@ -319,7 +318,7 @@ class JsonBuilder:
         self.use_proxy: bool = use_proxy
 
     @cached_property
-    def translate(self) -> "Translate":
+    def translate(self) -> Translate:
         return Translate()
 
     async def build_translated_json(self) -> dict[str, Any]:

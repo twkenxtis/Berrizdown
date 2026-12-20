@@ -3,11 +3,11 @@ import json
 import logging
 import random
 import re
-import sys
 import ssl
+import sys
 import time
 import uuid
-from functools import lru_cache, cached_property
+from functools import cached_property, lru_cache
 from itertools import repeat
 from typing import Any
 
@@ -810,7 +810,7 @@ class Arits(BerrizAPIClient):
         self.params: dict[str, str] = {"languageCode": "en"}
 
     @cached_property
-    def community_id_checker(self) -> "Community_id_checker":
+    def community_id_checker(self) -> Community_id_checker:
         return Community_id_checker
 
     def header(self) -> dict[str, str]:

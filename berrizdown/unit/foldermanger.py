@@ -5,9 +5,7 @@ from berrizdown.lib.load_yaml_config import CFG
 from berrizdown.lib.name_metadata import fmt_dir, meta_name
 from berrizdown.lib.path import Path
 from berrizdown.static.parameter import paramstore
-
 from berrizdown.unit.__init__ import FilenameSanitizer
-from berrizdown.unit.community.community import get_community
 from berrizdown.unit.date.date import get_formatted_publish_date
 from berrizdown.unit.handle.handle_board_from import BoardFetcher
 from berrizdown.unit.handle.handle_log import setup_logging

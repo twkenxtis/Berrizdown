@@ -46,7 +46,7 @@ LOGGING_LEVEL = CFG["logging"]["level"]
 LOGGING_FORMAT = CFG["logging"]["format"]
 
 # 共用的 httpx 檔案 handler 單例，避免多次呼叫 setup_logging() 時洩漏執行緒池與檔案句柄
-_httpx_file_handler: "NonBlockingFileHandler | None" = None
+_httpx_file_handler: NonBlockingFileHandler | None = None
 _httpx_init_lock = threading.Lock()
 
 

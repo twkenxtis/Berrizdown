@@ -4,14 +4,15 @@ from functools import cached_property
 from typing import Any
 
 import orjson
+
 from berrizdown.lib.__init__ import (
     File_date_time_formact,
     printer_video_folder_path_info,
     resolve_conflict_path,
 )
 from berrizdown.lib.path import Path
-from berrizdown.lib.save_json_data import save_json_data
 from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
+from berrizdown.lib.save_json_data import save_json_data
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.__init__ import FilenameSanitizer
@@ -44,7 +45,7 @@ class MainProcessor:
         self.total = total
 
     @cached_property
-    def fetcher(self) -> "NoticeINFOFetcher":
+    def fetcher(self) -> NoticeINFOFetcher:
         return self._notice_media["fetcher"]
 
     @cached_property
@@ -56,7 +57,7 @@ class MainProcessor:
         return self._custom_community_name or self._community_name
 
     @cached_property
-    def FDTF(self) -> "File_date_time_formact":
+    def FDTF(self) -> File_date_time_formact:
         return File_date_time_formact(self.fetcher, "NOTICE", self.community_name)
 
     @cached_property
@@ -76,7 +77,7 @@ class MainProcessor:
         return FilenameSanitizer.sanitize_filename(self.fetcher.get_title())
 
     @cached_property
-    def DownloadImage(self) -> "DownloadImage":
+    def DownloadImage(self) -> DownloadImage:
         return DownloadImage(
             self.body,
             self.folder_path,

@@ -7,8 +7,8 @@ from typing import Any, TypeAlias
 from berrizdown.lib.__init__ import File_date_time_formact, OutputFormatter
 from berrizdown.lib.load_yaml_config import CFG
 from berrizdown.lib.name_metadata import fmt_files, get_image_ext_basename, meta_name
-from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
 from berrizdown.lib.path import Path
+from berrizdown.lib.processbar.processbar import MultiTrackProgressManager
 from berrizdown.static.color import Color
 from berrizdown.static.parameter import paramstore
 from berrizdown.unit.__init__ import FilenameSanitizer
