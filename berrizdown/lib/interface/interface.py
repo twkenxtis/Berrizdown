@@ -7,6 +7,12 @@ from urllib.parse import urlparse, ParseResult
 from collections import defaultdict
 from typing import Any, ClassVar, Literal, NamedTuple, Never
 from pydantic import BaseModel, Field
+from pydantic import BeforeValidator
+from typing import Annotated
+
+
+def _none_to_empty_list(v):
+    return [] if v is None else v
 from urllib.parse import urlparse
 
 from berrizdown.lib.__init__ import use_proxy
@@ -273,7 +279,7 @@ class PostDetil(BaseModel):
             description: str
             imageUrl: str
             liveImageUrl: str
-            mediaCategoryIdSet: list[int]
+            mediaCategoryIdSet: Annotated[list[int], BeforeValidator(_none_to_empty_list)] = []
             name: str
             pcImageUrl: str
             updatedAt: str
@@ -352,7 +358,7 @@ class PostResponse(BaseModel):
         description: str | None = ""
         imageUrl: str | None = None
         liveImageUrl: str | None = None
-        mediaCategoryIdSet: list[int] = []
+        mediaCategoryIdSet: Annotated[list[int], BeforeValidator(_none_to_empty_list)] = []
         name: str
         pcImageUrl: str | None = None
         updatedAt: str
