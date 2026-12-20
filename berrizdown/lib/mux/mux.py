@@ -603,6 +603,7 @@ class FFmpegMuxer:
             "en": "eng",
             "ko": "kor",
             "zh-hans": "zho",
+            "zh-hant": "zho",
             "ja": "jpn",
         }
         # IETF BCP-47 (供 Matroska LanguageIETF 使用，避免 zh-hans 被截断)
@@ -610,16 +611,17 @@ class FFmpegMuxer:
             "en": "en",
             "ko": "ko",
             "zh-hans": "zhs",
+            "zh-hant": "zht",
             "ja": "ja",
         }
 
         def _normalize_lang_2(lang: str) -> str:
-            """強制歸一到固定四種語言代碼：en / ko / zh-hans / ja；非法值回退 en"""
             raw = str(lang or "").strip().lower().replace("_", "-")
             alias = {
                 "zh": "zh-hans",
                 "zh-cn": "zh-hans",
                 "zh-hans-cn": "zh-hans",
+                "zh-Hant": "zh-hant",
                 "zh-sg": "zh-hans",
                 "zho": "zh-hans",
                 "chi": "zh-hans",
