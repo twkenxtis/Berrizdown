@@ -57,9 +57,19 @@ class FFmpegMuxer:
         self.key: str = None
         self.input_path: Path = None
         self.output_path: Path = path
+        self.final_output_path: Path = path
         self.isdrm: bool = isdrm
         self.subs: dict[str, Path] = self.dl_obj.__dict__.get("subtitle") or {}
         self.short_input_output_path_dict: dict[str, str] = {}
+        self.decrypted_files: list[Path] = []
+
+    def cleanup_decrypted_files(self) -> None:
+        for f in self.decrypted_files:
+            try:
+                Path(f).unlink(missing_ok=True)
+            except Exception as e:
+                logger.warning(f"Failed to remove decrypted file {f}: {e}")
+        self.decrypted_files.clear()
 
     async def mux_main(self) -> bool:
 
@@ -119,7 +129,7 @@ class FFmpegMuxer:
         else:
             video_short: str = get_short_path_name(self.dl_obj.video)
             audio_short: str = get_short_path_name(self.dl_obj.audio)
-            output_short: str = get_short_path_name(self.output_path)
+            output_short: str = get_short_path_name(self.final_output_path)
             self.short_input_output_path_dict: dict[str, str] = {
                 "video": video_short,
                 "audio": audio_short,
@@ -169,6 +179,7 @@ class FFmpegMuxer:
                         if result.returncode != 0:
                             logger.error(f"FFmpeg multiplexing failed:\n{result.stderr}")
                             return False
+                        self.cleanup_decrypted_files()
                         return True
                 except Exception as e:
                     logger.error(f"FFmpeg mixing error: {str(e)}")
@@ -238,7 +249,8 @@ class FFmpegMuxer:
                         logger.error(f"mkvmerge multiplexing failed:\n{result}")
                         return False
                     if paramstore.get("verbose"):
-                        logger.info(f"{Color.fg('gray')}Mixed flow completed: {self.temp_mux_path}{Color.reset()}")
+                        logger.info(f"{Color.fg('gray')}Mixed flow completed: {self.output_path}{Color.reset()}")
+                    self.cleanup_decrypted_files()
                     return True
                 except Exception as e:
                     logger.error(f"mkvmerge mixing error: {str(e)}")
@@ -263,7 +275,8 @@ class FFmpegMuxer:
                         logger.error("PyAV multiplexing failed.")
                         return False
                     if paramstore.get("verbose"):
-                        logger.info(f"{Color.fg('gray')}Mixed flow completed: {self.temp_mux_path}{Color.reset()}")
+                        logger.info(f"{Color.fg('gray')}Mixed flow completed: {self.final_output_path}{Color.reset()}")
+                    self.cleanup_decrypted_files()
                     return True
                 except Exception as e:
                     logger.error(f"PyAV mixing error: {str(e)}")
@@ -284,6 +297,7 @@ class FFmpegMuxer:
             # 更新新的解密路徑到dataclass物件   
             self.dl_obj.audio = decrypted_file if track_type == "audio" else self.dl_obj.audio
             self.dl_obj.video = decrypted_file if track_type == "video" else self.dl_obj.video
+            self.decrypted_files.append(decrypted_file)
             return decrypted_file
         return None
 
@@ -333,8 +347,13 @@ class FFmpegMuxer:
             for k in key_parts:
                 key_args.extend(["--key", k])
 
+            # 使用已存在的父資料夾 8.3 短路徑 + 純英文暫存檔名，避開 mp4decrypt 無法開啟韓文/emoji 路徑 (-6)
+            parent_short: str = get_short_path_name(self.input_path.parent)
+            temp_dec_path: Path = Path(parent_short) / f"temp_mp4dec_{track_type}.mp4"
+            final_dec_path: Path = self.input_path.parent / f"{track_type}_decrypted.{container}"
+
             # 建立完整的命令
-            command: list[str] = [mp4decrypt_short] + key_args + [input_short, self.output_path]
+            command: list[str] = [mp4decrypt_short] + key_args + [input_short, str(temp_dec_path)]
             
             with progress:
                 task_id = progress.add_task(
@@ -356,6 +375,7 @@ class FFmpegMuxer:
                 progress.update(task_id, description=f"")
                 progress.remove_task(task_id)
 
+            temp_dec_path.replace(final_dec_path)
             return True
 
         except subprocess.CalledProcessError as e:
@@ -368,7 +388,9 @@ class FFmpegMuxer:
     async def _decrypt_file_packager(
         self, input_short: str, progress: Progress, track_type: str, loop: asyncio.AbstractEventLoop) -> bool:
             packager_path: Path = Route().packager_path
-            packager_output_path: Path = Path(self.output_path).with_suffix(".m4v")
+            temp_ext = ".m4a" if track_type == "audio" else ".mp4"
+            parent_short: str = get_short_path_name(self.input_path.parent)
+            packager_output_path: Path = Path(parent_short) / f"temp_dec_{track_type}{temp_ext}"
 
             # 檢查路徑邏輯
             if not packager_path.exists():
@@ -423,16 +445,16 @@ class FFmpegMuxer:
                     progress.remove_task(task_id)
 
             except subprocess.CalledProcessError as e:
-                logger.error(f"Packager failed: {e.stderr}")
+                logger.error(f"Packager failed (code={e.returncode}):\nSTDERR: {e.stderr}\nSTDOUT: {e.stdout}")
                 return False
             except Exception as e:
                 logger.exception(f"Unexpected error running packager: {e}")
                 return False
             
             # 成功後.m4v 改回指定副檔名
-            final_output_path: Path = packager_output_path.with_suffix(f".{container}")
+            final_output_path: Path = self.input_path.parent / f"{track_type}_decrypted.{container}"
             try:
-                packager_output_path.rename(final_output_path)
+                packager_output_path.replace(final_output_path)
             except Exception as e:
                 logger.error(f"Failed to rename {packager_output_path} to {final_output_path}: {e}")
                 return False
@@ -564,7 +586,7 @@ class FFmpegMuxer:
         video_path = self.short_input_output_path_dict.get("video")
         audio_path = self.short_input_output_path_dict.get("audio")
 
-        final_output_path = Path(self.output_path)
+        final_output_path = Path(self.final_output_path)
         temp_output_path = final_output_path.parent / f"temp_mux_{uuid.uuid4().hex[:8]}{final_output_path.suffix}"
 
         novideo = bool(paramstore.get("novideo"))
@@ -734,15 +756,19 @@ class FFmpegMuxer:
 
         input_av = None
         input_aa = None
+        in_v_file = None
+        in_a_file = None
         sub_containers: list[tuple[str, av.container.InputContainer]] = []
         template_containers: list[av.container.InputContainer] = []
         output_container = None
 
         try:
             if not novideo and video_path:
-                input_av = av.open(str(video_path))
+                in_v_file = open(self.dl_obj.video, "rb")
+                input_av = av.open(in_v_file)
             if not noaudio and audio_path:
-                input_aa = av.open(str(audio_path))
+                in_a_file = open(self.dl_obj.audio, "rb")
+                input_aa = av.open(in_a_file)
 
             # 僅 MKV 需要開啟字幕容器透傳；TS / AVI 跳過內嵌字幕
             if is_mkv and self.subs:
@@ -908,6 +934,22 @@ class FFmpegMuxer:
             output_container.close()
             output_container = None
 
+            if input_av is not None:
+                input_av.close()
+                input_av = None
+            if in_v_file is not None:
+                in_v_file.close()
+                in_v_file = None
+            if input_aa is not None:
+                input_aa.close()
+                input_aa = None
+            if in_a_file is not None:
+                in_a_file.close()
+                in_a_file = None
+            for _, sc in sub_containers:
+                sc.close()
+            sub_containers.clear()
+
             os.replace(temp_output_path, final_output_path)
             return True
 
@@ -927,9 +969,19 @@ class FFmpegMuxer:
                     input_av.close()
                 except Exception:
                     pass
+            if in_v_file is not None:
+                try:
+                    in_v_file.close()
+                except Exception:
+                    pass
             if input_aa is not None:
                 try:
                     input_aa.close()
+                except Exception:
+                    pass
+            if in_a_file is not None:
+                try:
+                    in_a_file.close()
                 except Exception:
                     pass
             for _, sc in sub_containers:
