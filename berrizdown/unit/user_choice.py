@@ -34,13 +34,13 @@ class SelectedMedia(TypedDict):
 
 @dataclass(frozen=True)
 class CategorySpec:
-    key: str          # 內部類型鍵 (vod, photo, ...)
-    output_key: str   # SelectedMedia 鍵 (vods, photos, ...)
-    attr: str         # InquirerPySelector 屬性名稱
-    media_attr: str   # media 物件屬性名稱
-    quick_cmd: str    # 快捷全選指令
-    label: str        # 顯示標籤
-    color: str        # Rich 配色
+    key: str  # 內部類型鍵 (vod, photo, ...)
+    output_key: str  # SelectedMedia 鍵 (vods, photos, ...)
+    attr: str  # InquirerPySelector 屬性名稱
+    media_attr: str  # media 物件屬性名稱
+    quick_cmd: str  # 快捷全選指令
+    label: str  # 顯示標籤
+    color: str  # Rich 配色
 
 
 CATEGORY_SPECS: tuple[CategorySpec, ...] = (
@@ -151,7 +151,7 @@ class InquirerPySelector:
             return self._community_cache[community_id]
         raw_name = await get_community(community_id)
         cm_dict = await custom_dict(community_id)
-        resolved = f"{cm_dict["name"]}" if cm_dict["name"] is not None else f"{raw_name}"
+        resolved = f"{cm_dict['name']}" if cm_dict["name"] is not None else f"{raw_name}"
         self._community_cache[community_id] = resolved
         return resolved
 
@@ -194,9 +194,7 @@ class InquirerPySelector:
             return ""
         return ""
 
-    async def _build_choices(
-        self, entries: list[Entry]
-    ) -> tuple[dict[int, Entry], list[Choice], dict[str, int]]:
+    async def _build_choices(self, entries: list[Entry]) -> tuple[dict[int, Entry], list[Choice], dict[str, int]]:
         display_map: dict[int, Entry] = {}
         item_choices: list[Choice] = []
         counts: dict[str, int] = {}
@@ -262,13 +260,9 @@ class InquirerPySelector:
 
         self.console.print(table)
         if len(sorted_picks) > preview_limit:
-            self.console.print(
-                f"[bright_black]  ... and {len(sorted_picks) - preview_limit} more items[/bright_black]"
-            )
+            self.console.print(f"[bright_black]  ... and {len(sorted_picks) - preview_limit} more items[/bright_black]")
 
-    async def _build_choices(
-        self, entries: list[Entry]
-    ) -> tuple[dict[int, Entry], list[Choice], dict[str, int]]:
+    async def _build_choices(self, entries: list[Entry]) -> tuple[dict[int, Entry], list[Choice], dict[str, int]]:
         display_map: dict[int, Entry] = {}
         item_choices: list[Choice] = []
         counts: dict[str, int] = {}
@@ -318,11 +312,7 @@ class InquirerPySelector:
         return choices
 
     async def _prompt_category_filter(self, counts: dict[str, int]) -> str | None:
-        cat_choices: list[Choice | Separator] = [
-            Choice(value=spec.key, name=f"{spec.label:<8} [{counts[spec.key]:>4}]")
-            for spec in CATEGORY_SPECS
-            if counts.get(spec.key, 0) > 0
-        ]
+        cat_choices: list[Choice | Separator] = [Choice(value=spec.key, name=f"{spec.label:<8} [{counts[spec.key]:>4}]") for spec in CATEGORY_SPECS if counts.get(spec.key, 0) > 0]
         cat_choices.append(Separator(""))
         cat_choices.append(Choice(value="back", name="Back"))
 
@@ -364,10 +354,7 @@ class InquirerPySelector:
         title: str = "Select:",
     ) -> set[int] | None:
         if preselected:
-            choices = [
-                Choice(value=c.value, name=c.name, enabled=(c.value in preselected))
-                for c in item_choices
-            ]
+            choices = [Choice(value=c.value, name=c.name, enabled=(c.value in preselected)) for c in item_choices]
         else:
             choices = item_choices
 
@@ -431,11 +418,7 @@ class InquirerPySelector:
         return choices
 
     async def _prompt_category_filter(self, counts: dict[str, int]) -> str | None:
-        cat_choices: list[Choice | Separator] = [
-            Choice(value=spec.key, name=f"{spec.label:<8} [{counts[spec.key]:>4}]")
-            for spec in CATEGORY_SPECS
-            if counts.get(spec.key, 0) > 0
-        ]
+        cat_choices: list[Choice | Separator] = [Choice(value=spec.key, name=f"{spec.label:<8} [{counts[spec.key]:>4}]") for spec in CATEGORY_SPECS if counts.get(spec.key, 0) > 0]
         cat_choices.append(Separator("─" * 24))
         cat_choices.append(Choice(value="back", name="Back"))
 
@@ -477,10 +460,7 @@ class InquirerPySelector:
         title: str = "Select items:",
     ) -> set[int] | None:
         if preselected:
-            choices = [
-                Choice(value=c.value, name=c.name, enabled=(c.value in preselected))
-                for c in item_choices
-            ]
+            choices = [Choice(value=c.value, name=c.name, enabled=(c.value in preselected)) for c in item_choices]
         else:
             choices = item_choices
 
@@ -620,9 +600,7 @@ class InquirerPySelector:
                             continue
                         cat_choices = [c for c in item_choices if display_map[c.value].category == cat]
                         cat_label = SPEC_BY_KEY[cat].label
-                        self._render_overview_panel(
-                            len(entries), counts, len(saved_picks), f"Mode › Category › {cat_label}"
-                        )
+                        self._render_overview_panel(len(entries), counts, len(saved_picks), f"Mode › Category › {cat_label}")
                         cat_picks = await self._prompt_checkbox_multi(
                             cat_choices,
                             preselected={n for n in saved_picks if display_map[n].category == cat},
@@ -653,11 +631,13 @@ class InquirerPySelector:
                         continue
                     if action == "exit":
                         from berrizdown.unit.http.request_berriz_api import BerrizAPIClient
+
                         await BerrizAPIClient().close_session()
                         logger.info(f"Program interrupted: {Color.fg('light_gray')}User canceled{Color.reset()}")
                         return None
         except KeyboardInterrupt:
             from berrizdown.unit.http.request_berriz_api import BerrizAPIClient
+
             await BerrizAPIClient().close_session()
             logger.info(f"Program interrupted: {Color.fg('light_gray')}User canceled{Color.reset()}")
             sys.exit(0)

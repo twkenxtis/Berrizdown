@@ -98,22 +98,17 @@ class IMGmediaDownloader:
             logger.info(f"{Color.fg('light_gray')}Skip downloading{Color.reset()} {Color.fg('light_gray')}IMAGE")
             return
 
-        download_tasks = [
-            asyncio.create_task(self.fetch_and_process(mid), name=mid)
-            for mid in media_ids
-        ]
+        download_tasks = [asyncio.create_task(self.fetch_and_process(mid), name=mid) for mid in media_ids]
 
         try:
             results = await asyncio.gather(*download_tasks, return_exceptions=True)
 
             for task, result in zip(download_tasks, results):
                 if isinstance(result, BaseException):
-                    logger.error(
-                        f"Image download failed: {task.get_name()}\n"
-                        f"{''.join(traceback.format_exception(result))}"
-                    )
+                    logger.error(f"Image download failed: {task.get_name()}\n{''.join(traceback.format_exception(result))}")
         finally:
             from berrizdown.unit.http.request_berriz_api import BerrizAPIClient
+
             await BerrizAPIClient().close_session()
 
 
@@ -227,20 +222,11 @@ class ImageUrlParser:
                     manager.progress_bars.pop(bar_key, None)
                     manager.update(force=True)
 
-        write_tasks: list[Task[None]] = [
-            asyncio.create_task(self.ImageDownloader._write_to_file(resp, path))
-            for path, resp in success_pairs
-        ]
+        write_tasks: list[Task[None]] = [asyncio.create_task(self.ImageDownloader._write_to_file(resp, path)) for path, resp in success_pairs]
         return write_tasks, success_pairs
 
     async def json_task(self, json_path: Path) -> list[Task[None]]:
-        json_task = [
-            asyncio.create_task(
-                save_json_data(json_path, self.custom_community_name, self.communityname)._write_file(
-                    json_path, self.IMG_Publicinfo.to_json()
-                )
-            )
-        ]
+        json_task = [asyncio.create_task(save_json_data(json_path, self.custom_community_name, self.communityname)._write_file(json_path, self.IMG_Publicinfo.to_json()))]
         return json_task
 
     async def parse_and_download(self, folder_path: Path | None, jsonfile_path: Path, image_meta: dict) -> list[Path] | None:

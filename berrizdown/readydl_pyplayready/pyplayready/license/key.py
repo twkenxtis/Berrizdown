@@ -13,7 +13,7 @@ class Key:
         COCKTAIL = 0x0004
         AES_128_CBC = 0x0005
         KEYEXCHANGE = 0x0006
-        UNKNOWN = 0xffff
+        UNKNOWN = 0xFFFF
 
         @classmethod
         def _missing_(cls, value):
@@ -27,20 +27,13 @@ class Key:
         ECC_256_WITH_KZ = 0x0004
         TEE_TRANSIENT = 0x0005
         ECC_256_VIA_SYMMETRIC = 0x0006
-        UNKNOWN = 0xffff
+        UNKNOWN = 0xFFFF
 
         @classmethod
         def _missing_(cls, value):
             return cls.UNKNOWN
 
-    def __init__(
-            self,
-            key_id: UUID,
-            key_type: int,
-            cipher_type: int,
-            key_length: int,
-            key: bytes
-    ):
+    def __init__(self, key_id: UUID, key_type: int, cipher_type: int, key_length: int, key: bytes):
         self.key_id = key_id
         self.key_type = self.KeyType(key_type)
         self.cipher_type = self.CipherType(cipher_type)

@@ -570,7 +570,6 @@ if __name__ == "__main__":
         await start_run_process(results_selected_media)
 
     asyncio.run(main())
-
 ```
 
 

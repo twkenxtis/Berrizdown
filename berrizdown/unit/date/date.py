@@ -119,7 +119,7 @@ def get_time1and2(x: str, time1: str, time2: str) -> tuple[str, str]:
 
 
 # 主要處理函式的型別提示
-def process_time_inputs(time1: str|None, time2: str|None) -> tuple[datetime, datetime]:
+def process_time_inputs(time1: str | None, time2: str | None) -> tuple[datetime, datetime]:
     try:
         parser: FlexibleDateParser = FlexibleDateParser()
         if time1 is None:

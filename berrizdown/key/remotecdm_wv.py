@@ -10,6 +10,7 @@ from berrizdown.unit.handle.handle_log import setup_logging
 
 logger = setup_logging("remotecdm_wv", "crimson")
 
+
 class Remotecdm_Widevine:
     def __init__(self) -> None:
         self.url = "https://berriz.drmkeyserver.com/widevine_license"
@@ -43,14 +44,14 @@ class Remotecdm_Widevine:
             raise ValueError("Invalid PSSH")
         else:
             return PSSH(base64.b64decode(pssh_input))
-        
+
     def build_headers(self, acquirelicenseassertion: str):
         return {
             "user-agent": USERAGENT,
             "content-type": "application/octet-stream",
             "acquirelicenseassertion": acquirelicenseassertion,
         }
-        
+
     async def make_request_data(self, rcdm: RemoteCdm, session_id: bytes, pssh_input: str) -> str:
         pssh: PSSH = self.get_pssh(pssh_input)
         request_data: str = await rcdm.get_license_challenge(session_id, pssh.wrm_headers[0])
@@ -59,24 +60,21 @@ class Remotecdm_Widevine:
     async def get_license_key(self, pssh_input: str, acquirelicenseassertion: str) -> list[str]:
         rcdm: RemoteCdm = self.get_rcdm()
         session_id: bytes = await rcdm.open()
-        
+
         if session_id == b"":
             return []
-        
+
         headers: dict[str, str] = self.build_headers(acquirelicenseassertion)
         pssh: PSSH = self.get_pssh(pssh_input)
         challenge = await rcdm.get_license_challenge(session_id, pssh, "STREAMING", True)
-        async with aiohttp.ClientSession(
-            timeout=aiohttp.ClientTimeout(total=13.0),
-            connector=aiohttp.TCPConnector(ssl=True)
-            ) as session:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=13.0), connector=aiohttp.TCPConnector(ssl=True)) as session:
             async with session.post(self.url, headers=headers, data=challenge) as response:
                 if response.status != 200:
                     raise Exception("Error getting license key")
                 license_response = await response.read()
         await rcdm.parse_license(session_id, license_response)
         return await self.parse_response_key(rcdm, session_id)
-        
+
     async def parse_response_key(self, rcdm: RemoteCdm, session_id: bytes) -> list[str]:
         key_list: list[str] = []
         for key in await rcdm.get_keys(session_id, "CONTENT"):

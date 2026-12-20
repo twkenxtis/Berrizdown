@@ -208,7 +208,7 @@ class BerrizAPIClient:
                     cookie["bz_a"] = bz_a
                     return cookie
                 else:
-                    #TODO: input for catch user cooke?
+                    # TODO: input for catch user cooke?
                     logger.error("Cookie is none.")
                     await self.close_session()
                     sys.exit(0)
@@ -551,9 +551,8 @@ class Notify(BerrizAPIClient):
 
 
 class My(BerrizAPIClient):
-    
     params: dict[str, str] = {"languageCode": "en"}
-    
+
     async def fetch_location(self, use_proxy: bool) -> dict[str, Any] | None:
         url: str = "https://svc-api.berriz.in/service/v1/my/geo-location"
         d = await self._send_request("get", url, My.params, self.headers, use_proxy, False)
@@ -608,9 +607,8 @@ class My(BerrizAPIClient):
 
 
 class Community(BerrizAPIClient):
-    
     params: dict[str, str] = {"languageCode": "ko"}
-    
+
     async def community_keys(self, use_proxy: bool) -> dict[str, Any] | None:
         url: str = "https://svc-api.berriz.in/service/v1/community/keys"
         d = await self._send_request("get", url, Community.params, self.headers, use_proxy, False)
@@ -810,7 +808,7 @@ class Arits(BerrizAPIClient):
     def __init__(self) -> None:
         self.headers: dict[str, str] = self.header()
         self.params: dict[str, str] = {"languageCode": "en"}
-        
+
     @cached_property
     def community_id_checker(self) -> "Community_id_checker":
         return Community_id_checker
@@ -1018,8 +1016,8 @@ class TPD_RemoteCDM_Request(BerrizAPIClient):
             "accept": "*/*",
             "x-secret-key": secret,
         }
-        
-    async def get(self, url: str, use_proxy: bool)-> dict[str, Any] | None:
+
+    async def get(self, url: str, use_proxy: bool) -> dict[str, Any] | None:
         d = await self._send_request(
             "get",
             url,
@@ -1032,7 +1030,7 @@ class TPD_RemoteCDM_Request(BerrizAPIClient):
         if d is not None:
             return await handle_response(d)
 
-    async def post(self, url: str, json_data: dict[str, Any], use_proxy: bool)-> dict[str, Any] | None:
+    async def post(self, url: str, json_data: dict[str, Any], use_proxy: bool) -> dict[str, Any] | None:
         d = await self._send_request(
             "post",
             url,
@@ -1045,11 +1043,11 @@ class TPD_RemoteCDM_Request(BerrizAPIClient):
         )
         if d is not None:
             return await handle_response(d)
-        
-        
+
+
 class Community_id_checker:
     def __init__(self, community_id: int | str) -> None:
-        self.input:  int | str = community_id
+        self.input: int | str = community_id
         self.check_community_id()
 
     def check_community_id(self) -> None:

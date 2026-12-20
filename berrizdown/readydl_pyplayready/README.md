@@ -58,7 +58,7 @@ request = cdm.get_license_challenge(session_id, pssh.wrm_headers[0], rev_lists=R
 response = requests.post(
     url="https://test.playready.microsoft.com/service/rightsmanager.asmx?cfg=(persist:false,sl:2000)",
     headers={
-        'Content-Type': 'text/xml; charset=UTF-8',
+        "Content-Type": "text/xml; charset=UTF-8",
     },
     data=request,
 )

@@ -14,8 +14,7 @@ from berrizdown.readydl_pyplayready.pyplayready.crypto.key_wrap import unwrap_wr
 from berrizdown.readydl_pyplayready.pyplayready.device import Device
 from berrizdown.readydl_pyplayready.pyplayready.misc.exceptions import OutdatedDevice
 from berrizdown.readydl_pyplayready.pyplayready.misc.revocation_list import RevocationList
-from berrizdown.readydl_pyplayready.pyplayready.system.bcert import CertificateChain, Certificate, BCertCertType, BCertObjType, BCertFeatures, \
-    BCertKeyType, BCertKeyUsage
+from berrizdown.readydl_pyplayready.pyplayready.system.bcert import CertificateChain, Certificate, BCertCertType, BCertObjType, BCertFeatures, BCertKeyType, BCertKeyUsage
 from berrizdown.readydl_pyplayready.pyplayready.system.pssh import PSSH
 
 
@@ -66,9 +65,9 @@ def license_(device_path: Path, pssh: PSSH, server: str) -> None:
     license_response = requests.post(
         url=server,
         headers={
-            'Content-Type': 'text/xml; charset=UTF-8',
+            "Content-Type": "text/xml; charset=UTF-8",
         },
-        data=challenge
+        data=challenge,
     )
 
     if license_response.status_code != 200:
@@ -125,12 +124,7 @@ def test(ctx: click.Context, device: Path, ckt: str, security_level: str) -> Non
 
     license_server = f"https://test.playready.microsoft.com/service/rightsmanager.asmx?cfg=(persist:false,sl:{security_level},ckt:{ckt})"
 
-    ctx.invoke(
-        license_,
-        device_path=device,
-        pssh=pssh,
-        server=license_server
-    )
+    ctx.invoke(license_, device_path=device, pssh=pssh, server=license_server)
 
 
 @main.command()
@@ -141,15 +135,7 @@ def test(ctx: click.Context, device: Path, ckt: str, security_level: str) -> Non
 @click.option("-c", "--group_certificate", type=Path, required=True, help="Device group certificate chain (bgroupcert.dat)")
 @click.option("-o", "--output", type=Path, default=None, help="Output Path or Directory")
 @click.pass_context
-def create_device(
-    ctx: click.Context,
-    group_key: Path,
-    protected_group_key: Path,
-    encryption_key: Optional[Path],
-    signing_key: Optional[Path],
-    group_certificate: Path,
-    output: Optional[Path] = None
-) -> None:
+def create_device(ctx: click.Context, group_key: Path, protected_group_key: Path, encryption_key: Optional[Path], signing_key: Optional[Path], group_certificate: Path, output: Optional[Path] = None) -> None:
     """Create a Playready Device (.prd) file from an ECC private group key and group certificate chain"""
     if bool(group_key) == bool(protected_group_key):
         raise click.UsageError("You must provide exactly one of group_key or protected_group_key.", ctx)
@@ -182,10 +168,7 @@ def create_device(
     if not certificate_chain.get(0).contains_public_key(group_key):
         raise InvalidCertificateChain("Group key does not match this certificate")
 
-    certificate_chain.verify_chain(
-        check_expiry=True,
-        cert_type=BCertCertType.ISSUER
-    )
+    certificate_chain.verify_chain(check_expiry=True, cert_type=BCertCertType.ISSUER)
 
     encryption_key = ECCKey.load(encryption_key) if encryption_key else ECCKey.generate()
     signing_key = ECCKey.load(signing_key) if signing_key else ECCKey.generate()
@@ -197,14 +180,11 @@ def create_device(
         signing_key=signing_key,
         encryption_key=encryption_key,
         group_key=group_key,
-        parent=certificate_chain
+        parent=certificate_chain,
     )
     certificate_chain.prepend(new_certificate)
 
-    certificate_chain.verify_chain(
-        check_expiry=True,
-        cert_type=BCertCertType.DEVICE
-    )
+    certificate_chain.verify_chain(check_expiry=True, cert_type=BCertCertType.DEVICE)
 
     device = Device(
         group_key=group_key.dumps(),
@@ -243,13 +223,7 @@ def create_device(
 @click.option("-c", "--group_certificate", type=Path, required=True, help="Provisioned device group certificate chain")
 @click.option("-o", "--output", type=Path, default=None, help="Output Path or Directory")
 @click.pass_context
-def build_device(
-    ctx: click.Context,
-    encryption_key: Optional[Path],
-    signing_key: Optional[Path],
-    group_certificate: Path,
-    output: Optional[Path] = None
-) -> None:
+def build_device(ctx: click.Context, encryption_key: Optional[Path], signing_key: Optional[Path], group_certificate: Path, output: Optional[Path] = None) -> None:
     """
     Build a V2 Playready Device (.prd) file from encryption/signing ECC private keys and a group certificate chain.
     Your group certificate chain's leaf certificate must be of type DEVICE (be already provisioned) for this to work.
@@ -275,10 +249,7 @@ def build_device(
     if not leaf_certificate.contains_public_key(signing_key.public_bytes()):
         raise InvalidCertificateChain("Leaf certificate does not contain signing public key")
 
-    certificate_chain.verify_chain(
-        check_expiry=True,
-        cert_type=BCertCertType.DEVICE
-    )
+    certificate_chain.verify_chain(check_expiry=True, cert_type=BCertCertType.DEVICE)
 
     device = Device(
         group_key=None,
@@ -316,13 +287,7 @@ def build_device(
 @click.option("-s", "--signing_key", type=Path, help="Optional Device ECC private signing key")
 @click.option("-o", "--output", type=Path, default=None, help="Output Path or Directory")
 @click.pass_context
-def reprovision_device(
-    ctx: click.Context,
-    prd_path: Path,
-    encryption_key: Optional[Path],
-    signing_key: Optional[Path],
-    output: Optional[Path] = None
-) -> None:
+def reprovision_device(ctx: click.Context, prd_path: Path, encryption_key: Optional[Path], signing_key: Optional[Path], output: Optional[Path] = None) -> None:
     """
     Reprovision a Playready Device (.prd) by creating a new leaf certificate and new encryption/signing keys.
     Will override the device if an output path or directory is not specified
@@ -358,14 +323,11 @@ def reprovision_device(
         signing_key=signing_key,
         encryption_key=encryption_key,
         group_key=device.group_key,
-        parent=device.group_certificate
+        parent=device.group_certificate,
     )
     device.group_certificate.prepend(new_certificate)
 
-    device.group_certificate.verify_chain(
-        check_expiry=True,
-        cert_type=BCertCertType.DEVICE
-    )
+    device.group_certificate.verify_chain(check_expiry=True, cert_type=BCertCertType.DEVICE)
 
     if output and output.suffix:
         if output.suffix.lower() != ".prd":
@@ -378,6 +340,7 @@ def reprovision_device(
     out_path.write_bytes(device.dumps())
 
     log.info("Reprovisioned Playready Device (.prd) file, %s", out_path.name)
+
 
 @main.command()
 @click.option("-d", "--device", type=Path, default=None, help="PRD Device")
@@ -424,14 +387,11 @@ def inspect(ctx: click.Context, device: Optional[Path], chain: Optional[Path]) -
 
         model_name = cert.get_name()
         if model_name:
-            log.info( f"     + Name: {model_name}")
+            log.info(f"     + Name: {model_name}")
 
         feature_info = cert.get_attribute(BCertObjType.FEATURE)
         if feature_info and feature_info.attribute.feature_count > 0:
-            features = list(map(
-                lambda x: BCertFeatures(x).name,
-                feature_info.attribute.features
-            ))
+            features = list(map(lambda x: BCertFeatures(x).name, feature_info.attribute.features))
             log.info(f"     + Features: {', '.join(features)}")
 
         key_info = cert.get_attribute(BCertObjType.KEY)
@@ -442,10 +402,7 @@ def inspect(ctx: click.Context, device: Optional[Path], chain: Optional[Path]) -
                 log.info(f"       + Key {idx}:")
                 log.info(f"         + Type: {BCertKeyType(key.type).name}")
                 log.info(f"         + Key Length: {key.length} bits")
-                usages = list(map(
-                    lambda x: BCertKeyUsage(x).name,
-                    key.usages
-                ))
+                usages = list(map(lambda x: BCertKeyUsage(x).name, key.usages))
                 if len(usages) > 0:
                     log.info(f"         + Usages: {', '.join(usages)}")
 

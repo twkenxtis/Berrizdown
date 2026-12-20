@@ -78,18 +78,11 @@ async def request_my() -> None:
     if contactEmail and contactEmail != my_email:
         mail_line += f"  [dim]|[/]  [dark_orange3]Contact:[/] [light_cyan]{contactEmail}[/]"
 
-    status_line = (
-        f"[bright_magenta]Loc:[/] [yellow]{location}[/]  |  "
-        f"[light_sky_blue3]Country:[/] [gold1]{country}[/]  |  "
-        f"[light_steel_blue]Status:[/] [light_goldenrod1]{status}[/]"
-    )
+    status_line = f"[bright_magenta]Loc:[/] [yellow]{location}[/]  |  [light_sky_blue3]Country:[/] [gold1]{country}[/]  |  [light_steel_blue]Status:[/] [light_goldenrod1]{status}[/]"
     if phoneNumber:
         status_line += f"  |  [medium_orchid]Phone:[/] [light_goldenrod2]{phoneNumber}[/]"
 
-    pwd_line = (
-        f"[gold3]Registered:[/] [light_yellow]{passwordRegistered}[/]  |  "
-        f"[light_salmon1]Mismatch:[/] [orange3]{passwordMismatchCount}[/]"
-    )
+    pwd_line = f"[gold3]Registered:[/] [light_yellow]{passwordRegistered}[/]  |  [light_salmon1]Mismatch:[/] [orange3]{passwordMismatchCount}[/]"
 
     table.add_row("[bright_white]Login to[/]", id_line)
     table.add_row("[sky_blue1]Mail[/]", mail_line)

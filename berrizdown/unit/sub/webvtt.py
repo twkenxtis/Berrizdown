@@ -2,20 +2,13 @@ import re
 
 
 RE_WEBVTT_HEADER = re.compile(r"(?m)^WEBVTT\s*$")
-RE_CUE_TIMING = re.compile(
-    r"^(\d{2}:\d{2}:\d{2}\.\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}\.\d{3})"
-)
+RE_CUE_TIMING = re.compile(r"^(\d{2}:\d{2}:\d{2}\.\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}\.\d{3})")
 
 
 def parse_vtt_timestamp(timestamp: str) -> int:
     hours, minutes, rest = timestamp.split(":")
     seconds, milliseconds = rest.split(".")
-    return (
-        int(hours) * 3_600_000_000
-        + int(minutes) * 60_000_000
-        + int(seconds) * 1_000_000
-        + int(milliseconds) * 1_000
-    )
+    return int(hours) * 3_600_000_000 + int(minutes) * 60_000_000 + int(seconds) * 1_000_000 + int(milliseconds) * 1_000
 
 
 def format_vtt_timestamp(microseconds: int) -> str:
@@ -73,10 +66,7 @@ def merge_adjacent_duplicates(cues: list[dict], tolerance_us: int = 1000) -> lis
     merged: list[dict] = [cues[0]]
     for cue in cues[1:]:
         previous = merged[-1]
-        if (
-            cue["text"] == previous["text"]
-            and (cue["start"] - previous["end"]) <= tolerance_us
-        ):
+        if cue["text"] == previous["text"] and (cue["start"] - previous["end"]) <= tolerance_us:
             previous["end"] = max(previous["end"], cue["end"])
         else:
             merged.append(cue)
@@ -98,9 +88,7 @@ def merge_segmented_webvtt(vtt_raw: str) -> str:
 
     output_lines = ["WEBVTT", ""]
     for cue in all_cues:
-        output_lines.append(
-            f"{format_vtt_timestamp(cue['start'])} --> {format_vtt_timestamp(cue['end'])}"
-        )
+        output_lines.append(f"{format_vtt_timestamp(cue['start'])} --> {format_vtt_timestamp(cue['end'])}")
         output_lines.append(cue["text"])
         output_lines.append("")
 

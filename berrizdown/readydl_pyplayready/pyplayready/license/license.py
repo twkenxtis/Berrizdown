@@ -61,12 +61,15 @@ class License:
         self.signing_certificate_chain = CertificateChain.loads(cert_chain_str) if cert_chain_str else None
 
     def _find_element_raw(self, name: str) -> ET.Element:
-        return self._original_root.find(f".//{name}", {
-            "": "http://www.w3.org/2000/09/xmldsig#",
-            "soap": "http://schemas.xmlsoap.org/soap/envelope/",
-            "proto": "http://schemas.microsoft.com/DRM/2007/03/protocols",
-            "msg": "http://schemas.microsoft.com/DRM/2007/03/protocols/messages"
-        })
+        return self._original_root.find(
+            f".//{name}",
+            {
+                "": "http://www.w3.org/2000/09/xmldsig#",
+                "soap": "http://schemas.xmlsoap.org/soap/envelope/",
+                "proto": "http://schemas.microsoft.com/DRM/2007/03/protocols",
+                "msg": "http://schemas.microsoft.com/DRM/2007/03/protocols/messages",
+            },
+        )
 
     def _load_licenses(self) -> Iterator[XMRLicense]:
         Licenses = self._LicenseResponse.findall("Licenses/License")
@@ -109,11 +112,7 @@ class License:
         signing_leaf_cert = self.signing_certificate_chain.get(0)
         signing_key_bytes = signing_leaf_cert.get_key_by_usage(BCertKeyUsage.SIGN_RESPONSE)
 
-        signing_key = ECC.construct(
-            point_x=int.from_bytes(signing_key_bytes[:32], "big"),
-            point_y=int.from_bytes(signing_key_bytes[32:], "big"),
-            curve="P-256"
-        )
+        signing_key = ECC.construct(point_x=int.from_bytes(signing_key_bytes[:32], "big"), point_y=int.from_bytes(signing_key_bytes[32:], "big"), curve="P-256")
 
         ET.register_namespace("", "http://www.w3.org/2000/09/xmldsig#")
         signed_info_xml = ET.tostring(self._find_element_raw("SignedInfo"), short_empty_elements=False)

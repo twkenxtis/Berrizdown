@@ -10,6 +10,7 @@ from berrizdown.lib.__init__ import use_proxy
 from berrizdown.static.color import Color
 from berrizdown.unit.handle.handle_log import setup_logging
 from berrizdown.unit.http.request_berriz_api import BerrizAPIClient, Community
+
 logger = setup_logging("community", "ivory")
 
 
@@ -116,10 +117,7 @@ async def get_community_print() -> None:
             table.add_column(no_wrap=True)
 
         for idx in range(0, len(items), PER_ROW):
-            row = [
-                f" [steel_blue1]{cid}[/steel_blue1]·[plum1]{key}[/plum1]    "
-                for cid, key in items[idx : idx + PER_ROW]
-            ]
+            row = [f" [steel_blue1]{cid}[/steel_blue1]·[plum1]{key}[/plum1]    " for cid, key in items[idx : idx + PER_ROW]]
             if len(row) < PER_ROW:
                 row.extend([""] * (PER_ROW - len(row)))
             table.add_row(*row)

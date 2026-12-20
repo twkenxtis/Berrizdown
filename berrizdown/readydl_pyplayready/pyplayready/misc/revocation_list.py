@@ -8,8 +8,7 @@ from typing import Union, Optional, Iterator
 from uuid import UUID
 
 from Crypto.PublicKey import ECC
-from construct import Struct, Bytes, Switch, Int64ul, Int64ub, Int32ub, \
-    Int16ub, Int8ub, Array, this, Adapter, OneOf, If, Container, Select, GreedyBytes, String
+from construct import Struct, Bytes, Switch, Int64ul, Int64ub, Int32ub, Int16ub, Int8ub, Array, this, Adapter, OneOf, If, Container, Select, GreedyBytes, String
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
@@ -53,27 +52,25 @@ class _RevocationStructs:
         "format_version" / Int8ub,
         "reserved" / Bytes(3),
         "sequence_number" / Int32ub,  # what's this?
-        "issued_time" / Switch(lambda ctx: ctx.magic, {
-            0x524C5649: FileTime(Int64ul),
-            0x524C5632: FileTime(Int64ub),
-        }),
+        "issued_time"
+        / Switch(
+            lambda ctx: ctx.magic,
+            {
+                0x524C5649: FileTime(Int64ul),
+                0x524C5632: FileTime(Int64ub),
+            },
+        ),
         "record_count" / Int32ub,
-        "records" / Array(this.record_count, Struct(
-            "list_id" / UUIDLe(Bytes(16)),
-            "version" / Int64ub
-        ))
+        "records" / Array(this.record_count, Struct("list_id" / UUIDLe(Bytes(16)), "version" / Int64ub)),
     )
 
     BRevInfoSigned = Struct(
         "data" / BRevInfoData,
         "signature_type" / Int8ub,
-        "signature_size" / Switch(lambda ctx: ctx.signature_type, {
-            1: 128,
-            2: Int16ub
-        }),
+        "signature_size" / Switch(lambda ctx: ctx.signature_type, {1: 128, 2: Int16ub}),
         "signature" / Bytes(this.signature_size),
         "certificate_chain_length" / If(this.signature_type == 1, Int32ub),
-        "certificate_chain" / Select(CertificateChain.BCertChain, GreedyBytes)
+        "certificate_chain" / Select(CertificateChain.BCertChain, GreedyBytes),
     )
 
     BPrRLData = Struct(
@@ -83,13 +80,7 @@ class _RevocationStructs:
         "revocation_entries" / Array(this.entry_count, Bytes(32)),
     )
 
-    BPrRLSigned = Struct(
-        "data" / BPrRLData,
-        "signature_type" / Int8ub,
-        "signature_length" / Int16ub,
-        "signature" / Bytes(this.signature_length),
-        "certificate_chain" / Select(CertificateChain.BCertChain, GreedyBytes)
-    )
+    BPrRLSigned = Struct("data" / BPrRLData, "signature_type" / Int8ub, "signature_length" / Int16ub, "signature" / Bytes(this.signature_length), "certificate_chain" / Select(CertificateChain.BCertChain, GreedyBytes))
 
     WMDRMNETData = Struct(
         "version" / Int32ub,
@@ -99,16 +90,10 @@ class _RevocationStructs:
         "certificate_chain" / String(this.certificate_chain_length),
     )
 
-    WMDRMNETSigned = Struct(
-        "data" / WMDRMNETData,
-        "signature_type" / Int8ub,
-        "signature_length" / Int16ub,
-        "signature" / Bytes(this.signature_length)
-    )
+    WMDRMNETSigned = Struct("data" / WMDRMNETData, "signature_type" / Int8ub, "signature_length" / Int16ub, "signature" / Bytes(this.signature_length))
 
 
 class RevocationList(_RevocationStructs):
-
     class ListID:
         # Rev Info
         REV_INFO = UUID("CCDE5A55-A688-4405-A88B-D13F90D5BA3E")  # VVrezIimBUSoi9E/kNW6Pg==
@@ -130,20 +115,120 @@ class RevocationList(_RevocationStructs):
     SupportedListIds = [ListID.PLAYREADY_RUNTIME, ListID.PLAYREADY_APPLICATION, ListID.REV_INFO_V2, ListID.WMDRMNET]
 
     RevocationDataPubKeyAllowList = [
-        bytes([
-            0x3F, 0x3C, 0x09, 0x41, 0xB3, 0xE2, 0x45, 0xC4, 0xF0, 0x55, 0x32, 0xF1, 0x00, 0x40, 0xAA, 0x48,
-            0xFD, 0x2A, 0xC8, 0x44, 0x23, 0x68, 0x2D, 0xBF, 0x45, 0xFE, 0x2A, 0x65, 0xFF, 0x4E, 0xFF, 0x3A,
-            0x60, 0xC4, 0x2A, 0x71, 0x38, 0x61, 0xA3, 0xA7, 0xBC, 0x89, 0xB3, 0xE7, 0xB9, 0xA4, 0xF4, 0xAA,
-            0xA2, 0x8B, 0xA8, 0xCE, 0xE6, 0x89, 0xBA, 0x8D, 0xF7, 0xB0, 0x1B, 0x6A, 0x79, 0xC7, 0xDC, 0x93,
-        ])
+        bytes(
+            [
+                0x3F,
+                0x3C,
+                0x09,
+                0x41,
+                0xB3,
+                0xE2,
+                0x45,
+                0xC4,
+                0xF0,
+                0x55,
+                0x32,
+                0xF1,
+                0x00,
+                0x40,
+                0xAA,
+                0x48,
+                0xFD,
+                0x2A,
+                0xC8,
+                0x44,
+                0x23,
+                0x68,
+                0x2D,
+                0xBF,
+                0x45,
+                0xFE,
+                0x2A,
+                0x65,
+                0xFF,
+                0x4E,
+                0xFF,
+                0x3A,
+                0x60,
+                0xC4,
+                0x2A,
+                0x71,
+                0x38,
+                0x61,
+                0xA3,
+                0xA7,
+                0xBC,
+                0x89,
+                0xB3,
+                0xE7,
+                0xB9,
+                0xA4,
+                0xF4,
+                0xAA,
+                0xA2,
+                0x8B,
+                0xA8,
+                0xCE,
+                0xE6,
+                0x89,
+                0xBA,
+                0x8D,
+                0xF7,
+                0xB0,
+                0x1B,
+                0x6A,
+                0x79,
+                0xC7,
+                0xDC,
+                0x93,
+            ]
+        )
     ]
 
-    pubkeyWMDRMNDRevocation = bytes([
-        0x17, 0xab, 0x8d, 0x43, 0xe6, 0x47, 0xef, 0xba, 0xbd, 0x23,
-        0x44, 0x66, 0x9f, 0x64, 0x04, 0x84, 0xf8, 0xe7, 0x71, 0x39,
-        0xc7, 0x07, 0x36, 0x25, 0x5d, 0xa6, 0x5f, 0xba, 0xb9, 0x00,
-        0xef, 0x9c, 0x89, 0x6b, 0xf2, 0xc4, 0x81, 0x1d, 0xa2, 0x12
-    ])
+    pubkeyWMDRMNDRevocation = bytes(
+        [
+            0x17,
+            0xAB,
+            0x8D,
+            0x43,
+            0xE6,
+            0x47,
+            0xEF,
+            0xBA,
+            0xBD,
+            0x23,
+            0x44,
+            0x66,
+            0x9F,
+            0x64,
+            0x04,
+            0x84,
+            0xF8,
+            0xE7,
+            0x71,
+            0x39,
+            0xC7,
+            0x07,
+            0x36,
+            0x25,
+            0x5D,
+            0xA6,
+            0x5F,
+            0xBA,
+            0xB9,
+            0x00,
+            0xEF,
+            0x9C,
+            0x89,
+            0x6B,
+            0xF2,
+            0xC4,
+            0x81,
+            0x1D,
+            0xA2,
+            0x12,
+        ]
+    )
 
     CurrentRevListStorageName = "RevInfo_Current.xml"
 
@@ -160,27 +245,16 @@ class RevocationList(_RevocationStructs):
             signing_pub_key = crl.certificate_chain
         else:
             signing_cert = CertificateChain(crl.certificate_chain)
-            signing_cert.verify_chain(
-                check_expiry=True,
-                cert_type=BCertCertType.CRL_SIGNER
-            )
+            signing_cert.verify_chain(check_expiry=True, cert_type=BCertCertType.CRL_SIGNER)
 
             leaf_signing_cert = signing_cert.get(0)
             signing_pub_key = leaf_signing_cert.get_key_by_usage(BCertKeyUsage.SIGN_CRL)
 
-        signing_key = ECC.construct(
-            curve='P-256',
-            point_x=int.from_bytes(signing_pub_key[:32]),
-            point_y=int.from_bytes(signing_pub_key[32:])
-        )
+        signing_key = ECC.construct(curve="P-256", point_x=int.from_bytes(signing_pub_key[:32]), point_y=int.from_bytes(signing_pub_key[32:]))
 
         sign_payload = data_struct.build(crl.data)
 
-        if not Crypto.ecc256_verify(
-            public_key=signing_key,
-            data=sign_payload,
-            signature=crl.signature
-        ):
+        if not Crypto.ecc256_verify(public_key=signing_key, data=sign_payload, signature=crl.signature):
             raise InvalidRevocationList("Revocation List signature is not authentic")
 
     @staticmethod
@@ -189,27 +263,24 @@ class RevocationList(_RevocationStructs):
 
         # Microsoft's ECC1 curve
         msdrm_ecc1_params = {
-            'name':       "msdrm-ecc1",
-            'type':       WEIERSTRASS,
-            'size':       160,
-            'field':      0x89abcdef012345672718281831415926141424f7,  # q
-            'generator': (0x8723947fd6a3a1e53510c07dba38daf0109fa120,  # gen x
-                          0x445744911075522d8c3c5856d4ed7acda379936f), # gen y
-            'order':      0x89abcdef012345672716b26eec14904428c2a675,  # n
-            'cofactor':   0x1,
-            'a':          0x37a5abccd277bce87632ff3d4780c009ebe41497,  # a
-            'b':          0x0dd8dabf725e2f3228e85f1ad78fdedf9328239e,  # b
+            "name": "msdrm-ecc1",
+            "type": WEIERSTRASS,
+            "size": 160,
+            "field": 0x89ABCDEF012345672718281831415926141424F7,  # q
+            "generator": (
+                0x8723947FD6A3A1E53510C07DBA38DAF0109FA120,  # gen x
+                0x445744911075522D8C3C5856D4ED7ACDA379936F,
+            ),  # gen y
+            "order": 0x89ABCDEF012345672716B26EEC14904428C2A675,  # n
+            "cofactor": 0x1,
+            "a": 0x37A5ABCCD277BCE87632FF3D4780C009EBE41497,  # a
+            "b": 0x0DD8DABF725E2F3228E85F1AD78FDEDF9328239E,  # b
         }
 
         curve_defs.curves.append(msdrm_ecc1_params)
         msdrm_ecc1 = Curve.get_curve("msdrm-ecc1")
 
-        public_point = Point(
-            x=int.from_bytes(self.pubkeyWMDRMNDRevocation[:20], "little"),
-            y=int.from_bytes(self.pubkeyWMDRMNDRevocation[20:], "little"),
-            curve=msdrm_ecc1,
-            check=True
-        )
+        public_point = Point(x=int.from_bytes(self.pubkeyWMDRMNDRevocation[:20], "little"), y=int.from_bytes(self.pubkeyWMDRMNDRevocation[20:], "little"), curve=msdrm_ecc1, check=True)
 
         public_key = ECPublicKey(public_point)
 
@@ -238,11 +309,7 @@ class RevocationList(_RevocationStructs):
         data_digest = hashlib.sha1(data_bytes).digest()
 
         signer = ECDSA("ITUPLE")
-        authentic = signer.verify(
-            data_digest,
-            (r, s),
-            public_key
-        )
+        authentic = signer.verify(data_digest, (r, s), public_key)
 
         # Windows Media DRM (WMDRM) Signature verification:
         # Signature values (r, s) and the public key are both little-endian and loaded directly as
@@ -301,7 +368,7 @@ class RevocationList(_RevocationStructs):
             modulus_int = int.from_bytes(base64.b64decode(mod_b64), "big")
 
             exp_raw = bytearray(base64.b64decode(exp_b64))
-            exp_bytes = (b"\x00" + exp_raw[::-1])
+            exp_bytes = b"\x00" + exp_raw[::-1]
             exponent_int = int.from_bytes(exp_bytes, "big")
 
             pub_key = rsa.RSAPublicNumbers(exponent_int, modulus_int).public_key(default_backend())
@@ -312,38 +379,33 @@ class RevocationList(_RevocationStructs):
 
             sig_bytes = base64.b64decode(sig_b64)
 
-            pub_key.verify(
-                signature=sig_bytes,
-                data=data_xml,
-                padding=padding.PSS(padding.MGF1(hashes.SHA1()), padding.PSS.MAX_LENGTH),
-                algorithm=hashes.SHA1()
-            )
+            pub_key.verify(signature=sig_bytes, data=data_xml, padding=padding.PSS(padding.MGF1(hashes.SHA1()), padding.PSS.MAX_LENGTH), algorithm=hashes.SHA1())
 
     @staticmethod
     def _get_wmdrmnet_crl_keys(data: str) -> Iterator[rsa.RSAPublicKey]:
         root = ET.fromstring(data.encode())
         Util.remove_namespaces(root)
 
-        for cert in root.findall('Certificate'):
+        for cert in root.findall("Certificate"):
             data_elem = cert.find("Data")
             if data_elem is None:
                 continue
 
-            key_usage_elem = data_elem.findtext('KeyUsage/SignCRL')
+            key_usage_elem = data_elem.findtext("KeyUsage/SignCRL")
             if key_usage_elem != "1":
                 continue
 
-            rsa_elem = data_elem.find('PublicKey/KeyValue/RSAKeyValue')
+            rsa_elem = data_elem.find("PublicKey/KeyValue/RSAKeyValue")
             if rsa_elem is None:
                 continue
 
-            modulus_b64 = rsa_elem.findtext('Modulus')
-            exponent_b64 = rsa_elem.findtext('Exponent')
+            modulus_b64 = rsa_elem.findtext("Modulus")
+            exponent_b64 = rsa_elem.findtext("Exponent")
             if not modulus_b64 or not exponent_b64:
                 continue
 
-            modulus = int.from_bytes(base64.b64decode(modulus_b64), 'big')
-            exponent = int.from_bytes(base64.b64decode(exponent_b64), 'big')
+            modulus = int.from_bytes(base64.b64decode(modulus_b64), "big")
+            exponent = int.from_bytes(base64.b64decode(exponent_b64), "big")
 
             yield rsa.RSAPublicNumbers(exponent, modulus).public_key()
 
@@ -382,12 +444,7 @@ class RevocationList(_RevocationStructs):
             self._verify_prnd_certificate(certificate_chain)
             crl_pub_key = next(self._get_wmdrmnet_crl_keys(certificate_chain), None)
 
-            crl_pub_key.verify(
-                signature=wmdrmnet_parsed.signature,
-                data=self.WMDRMNETData.build(wmdrmnet_parsed.data),
-                padding=padding.PSS(padding.MGF1(hashes.SHA1()), padding.PSS.MAX_LENGTH),
-                algorithm=hashes.SHA1()
-            )
+            crl_pub_key.verify(signature=wmdrmnet_parsed.signature, data=self.WMDRMNETData.build(wmdrmnet_parsed.data), padding=padding.PSS(padding.MGF1(hashes.SHA1()), padding.PSS.MAX_LENGTH), algorithm=hashes.SHA1())
 
             return list_id, wmdrmnet_parsed
 
@@ -399,7 +456,7 @@ class RevocationList(_RevocationStructs):
     def _remove_utf8_bom(data: bytes) -> bytes:
         # https://en.wikipedia.org/wiki/Byte_order_mark#UTF-8
 
-        if data[:3] == b"\xEF\xBB\xBF":
+        if data[:3] == b"\xef\xbb\xbf":
             return data[3:]
         return data
 
@@ -432,10 +489,7 @@ class RevocationList(_RevocationStructs):
 
         revocations = root.findall("Revocation")
 
-        return cls(list(map(
-            cls._verify_and_parse,
-            revocations
-        )))
+        return cls(list(map(cls._verify_and_parse, revocations)))
 
     @classmethod
     def load(cls, path: Union[Path, str]) -> RevocationList:

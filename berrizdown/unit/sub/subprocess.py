@@ -112,9 +112,7 @@ class SubtitleProcessor:
             merged_vtt: str = self.merge_vtt_from_path_list()
             return self.webvtt2srt(merged_vtt)
         elif sub_type == "ttml":
-            merge_srt: str = STPPSubtitleExtractor(
-                self.track, self.segments, resolved_init
-            ).to_srt_string()
+            merge_srt: str = STPPSubtitleExtractor(self.track, self.segments, resolved_init).to_srt_string()
             return merge_srt
         else:
             raise ValueError(f"Unsupported subtitle type: {sub_type}")

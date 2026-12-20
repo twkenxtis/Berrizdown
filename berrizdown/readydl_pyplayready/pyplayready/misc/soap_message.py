@@ -11,21 +11,14 @@ from berrizdown.readydl_pyplayready.pyplayready.misc.exceptions import InvalidSo
 class SoapMessage:
     XML_DECLARATION = '<?xml version="1.0" encoding="utf-8"?>'
 
-    _NS = {
-        "soap": "http://schemas.xmlsoap.org/soap/envelope/",
-        "envelope": "http://www.w3.org/2003/05/soap-envelope"
-    }
+    _NS = {"soap": "http://schemas.xmlsoap.org/soap/envelope/", "envelope": "http://www.w3.org/2003/05/soap-envelope"}
 
     def __init__(self, root: ET.Element):
         self.root = root
 
     @classmethod
     def create(cls, message: ET.Element) -> SoapMessage:
-        Envelope = ET.Element("soap:Envelope", {
-            "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
-            "xmlns:xsd": "http://www.w3.org/2001/XMLSchema",
-            "xmlns:soap": "http://schemas.xmlsoap.org/soap/envelope/"
-        })
+        Envelope = ET.Element("soap:Envelope", {"xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance", "xmlns:xsd": "http://www.w3.org/2001/XMLSchema", "xmlns:soap": "http://schemas.xmlsoap.org/soap/envelope/"})
 
         Body = ET.SubElement(Envelope, "soap:Body")
         Body.append(message)
@@ -82,11 +75,7 @@ class SoapMessage:
         raise ServerException(exception_message)
 
     def dumps(self) -> str:
-        xml_data = ET.tostring(
-            self.root,
-            short_empty_elements=False,
-            encoding="utf-8"
-        )
+        xml_data = ET.tostring(self.root, short_empty_elements=False, encoding="utf-8")
 
         # this shouldn't exist
         return self.XML_DECLARATION + html.unescape(xml_data.decode())

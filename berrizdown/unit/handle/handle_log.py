@@ -174,10 +174,7 @@ class ColoredConsoleFormatter(Formatter):
         asctime = self.formatTime(record, self.datefmt)
         time_part = f"{time_color}{asctime} " if asctime else ""
 
-        formatted = (
-            f"{time_part}{msg_color}[{level_color}{level}{Color.reset()}{msg_color}] "
-            f"{name_color}[{name}]{Color.reset()} {msg_color}{message}{Color.reset()}"
-        )
+        formatted = f"{time_part}{msg_color}[{level_color}{level}{Color.reset()}{msg_color}] {name_color}[{name}]{Color.reset()} {msg_color}{message}{Color.reset()}"
         return formatted
 
 

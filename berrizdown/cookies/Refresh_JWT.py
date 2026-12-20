@@ -49,10 +49,10 @@ class Refresh_JWT:
             data: dict[str, Any] = await _send_post_http(self.cookie_bz_r.value)
         except AttributeError:
             return ""
-        
+
         if data is None:
             return None
-        
+
         if data.get("code", "") == "FS_AU4021":
             if Refresh_JWT.fsau4021_log is True:
                 Refresh_JWT.fsau4021_log = False
@@ -160,7 +160,7 @@ async def _get_random_proxy() -> str:
     """Select a random proxy from the proxy list, throttled to one call per second."""
     if use_proxy is not True:
         return ""
-    
+
     raw: str = random.choice(Proxy._load_proxies())
     raw = raw.strip().rstrip(",")
     try:

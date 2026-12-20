@@ -21,15 +21,7 @@ from berrizdown.unit.media.keyhandle import Key_handle
 logger = setup_logging("drm", "tomato")
 
 
-async def start_download(
-    public_info: PublicInfo,
-    playback_info: PlaybackInfo,
-    decryption_key: list[str],
-    raw_mpd: Any,
-    raw_hls: str,
-    community_name: str,
-    custom_community_name: str
-) -> None:
+async def start_download(public_info: PublicInfo, playback_info: PlaybackInfo, decryption_key: list[str], raw_mpd: Any, raw_hls: str, community_name: str, custom_community_name: str) -> None:
     if playback_info.code != "0000":
         logger.info("Skip download video")
     elif paramstore.get("key") is True:
@@ -50,14 +42,7 @@ async def start_download(
 
 
 class BerrizProcessor:
-    def __init__(
-        self,
-        media_id: str,
-        media_type: str,
-        selected_media: SelectedMedia,
-        community_name: str,
-        custom_community_name: str
-    ):
+    def __init__(self, media_id: str, media_type: str, selected_media: SelectedMedia, community_name: str, custom_community_name: str):
         self.media_id: str = media_id
         self.media_type: str = media_type
         self.selected_media: SelectedMedia = selected_media
@@ -160,15 +145,7 @@ class BerrizProcessor:
         key, raw_hls, raw_mpd = await self.drm_handle(playback_info, public_info)
 
         if any((raw_hls, raw_mpd)):
-            await start_download(
-                public_info,
-                playback_info,
-                key,
-                raw_mpd,
-                raw_hls,
-                self.community_name,
-                self.custom_community_name
-            )
+            await start_download(public_info, playback_info, key, raw_mpd, raw_hls, self.community_name, self.custom_community_name)
         else:
             missing = {
                 "raw_mpd": raw_mpd,

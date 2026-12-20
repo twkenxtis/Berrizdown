@@ -33,6 +33,7 @@ class HashAlgorithmProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     HASH_ALGORITHM_SHA_1: _ClassVar[HashAlgorithmProto]
     HASH_ALGORITHM_SHA_256: _ClassVar[HashAlgorithmProto]
     HASH_ALGORITHM_SHA_384: _ClassVar[HashAlgorithmProto]
+
 STREAMING: LicenseType
 OFFLINE: LicenseType
 AUTOMATIC: LicenseType
@@ -64,12 +65,36 @@ class LicenseIdentification(_message.Message):
     type: LicenseType
     version: int
     provider_session_token: bytes
-    def __init__(self, request_id: _Optional[bytes] = ..., session_id: _Optional[bytes] = ..., purchase_id: _Optional[bytes] = ..., type: _Optional[_Union[LicenseType, str]] = ..., version: _Optional[int] = ..., provider_session_token: _Optional[bytes] = ...) -> None: ...
+    def __init__(
+        self,
+        request_id: _Optional[bytes] = ...,
+        session_id: _Optional[bytes] = ...,
+        purchase_id: _Optional[bytes] = ...,
+        type: _Optional[_Union[LicenseType, str]] = ...,
+        version: _Optional[int] = ...,
+        provider_session_token: _Optional[bytes] = ...,
+    ) -> None: ...
 
 class License(_message.Message):
     __slots__ = ("id", "policy", "key", "license_start_time", "remote_attestation_verified", "provider_client_token", "protection_scheme", "srm_requirement", "srm_update", "platform_verification_status", "group_ids")
     class Policy(_message.Message):
-        __slots__ = ("can_play", "can_persist", "can_renew", "rental_duration_seconds", "playback_duration_seconds", "license_duration_seconds", "renewal_recovery_duration_seconds", "renewal_server_url", "renewal_delay_seconds", "renewal_retry_interval_seconds", "renew_with_usage", "always_include_client_id", "play_start_grace_period_seconds", "soft_enforce_playback_duration", "soft_enforce_rental_duration")
+        __slots__ = (
+            "can_play",
+            "can_persist",
+            "can_renew",
+            "rental_duration_seconds",
+            "playback_duration_seconds",
+            "license_duration_seconds",
+            "renewal_recovery_duration_seconds",
+            "renewal_server_url",
+            "renewal_delay_seconds",
+            "renewal_retry_interval_seconds",
+            "renew_with_usage",
+            "always_include_client_id",
+            "play_start_grace_period_seconds",
+            "soft_enforce_playback_duration",
+            "soft_enforce_rental_duration",
+        )
         CAN_PLAY_FIELD_NUMBER: _ClassVar[int]
         CAN_PERSIST_FIELD_NUMBER: _ClassVar[int]
         CAN_RENEW_FIELD_NUMBER: _ClassVar[int]
@@ -100,9 +125,40 @@ class License(_message.Message):
         play_start_grace_period_seconds: int
         soft_enforce_playback_duration: bool
         soft_enforce_rental_duration: bool
-        def __init__(self, can_play: bool = ..., can_persist: bool = ..., can_renew: bool = ..., rental_duration_seconds: _Optional[int] = ..., playback_duration_seconds: _Optional[int] = ..., license_duration_seconds: _Optional[int] = ..., renewal_recovery_duration_seconds: _Optional[int] = ..., renewal_server_url: _Optional[str] = ..., renewal_delay_seconds: _Optional[int] = ..., renewal_retry_interval_seconds: _Optional[int] = ..., renew_with_usage: bool = ..., always_include_client_id: bool = ..., play_start_grace_period_seconds: _Optional[int] = ..., soft_enforce_playback_duration: bool = ..., soft_enforce_rental_duration: bool = ...) -> None: ...
+        def __init__(
+            self,
+            can_play: bool = ...,
+            can_persist: bool = ...,
+            can_renew: bool = ...,
+            rental_duration_seconds: _Optional[int] = ...,
+            playback_duration_seconds: _Optional[int] = ...,
+            license_duration_seconds: _Optional[int] = ...,
+            renewal_recovery_duration_seconds: _Optional[int] = ...,
+            renewal_server_url: _Optional[str] = ...,
+            renewal_delay_seconds: _Optional[int] = ...,
+            renewal_retry_interval_seconds: _Optional[int] = ...,
+            renew_with_usage: bool = ...,
+            always_include_client_id: bool = ...,
+            play_start_grace_period_seconds: _Optional[int] = ...,
+            soft_enforce_playback_duration: bool = ...,
+            soft_enforce_rental_duration: bool = ...,
+        ) -> None: ...
+
     class KeyContainer(_message.Message):
-        __slots__ = ("id", "iv", "key", "type", "level", "required_protection", "requested_protection", "key_control", "operator_session_key_permissions", "video_resolution_constraints", "anti_rollback_usage_table", "track_label")
+        __slots__ = (
+            "id",
+            "iv",
+            "key",
+            "type",
+            "level",
+            "required_protection",
+            "requested_protection",
+            "key_control",
+            "operator_session_key_permissions",
+            "video_resolution_constraints",
+            "anti_rollback_usage_table",
+            "track_label",
+        )
         class KeyType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
             __slots__ = ()
             SIGNING: _ClassVar[License.KeyContainer.KeyType]
@@ -111,6 +167,7 @@ class License(_message.Message):
             OPERATOR_SESSION: _ClassVar[License.KeyContainer.KeyType]
             ENTITLEMENT: _ClassVar[License.KeyContainer.KeyType]
             OEM_CONTENT: _ClassVar[License.KeyContainer.KeyType]
+
         SIGNING: License.KeyContainer.KeyType
         CONTENT: License.KeyContainer.KeyType
         KEY_CONTROL: License.KeyContainer.KeyType
@@ -124,6 +181,7 @@ class License(_message.Message):
             HW_SECURE_CRYPTO: _ClassVar[License.KeyContainer.SecurityLevel]
             HW_SECURE_DECODE: _ClassVar[License.KeyContainer.SecurityLevel]
             HW_SECURE_ALL: _ClassVar[License.KeyContainer.SecurityLevel]
+
         SW_SECURE_CRYPTO: License.KeyContainer.SecurityLevel
         SW_SECURE_DECODE: License.KeyContainer.SecurityLevel
         HW_SECURE_CRYPTO: License.KeyContainer.SecurityLevel
@@ -136,6 +194,7 @@ class License(_message.Message):
             key_control_block: bytes
             iv: bytes
             def __init__(self, key_control_block: _Optional[bytes] = ..., iv: _Optional[bytes] = ...) -> None: ...
+
         class OutputProtection(_message.Message):
             __slots__ = ("hdcp", "cgms_flags", "hdcp_srm_rule", "disable_analog_output", "disable_digital_output")
             class HDCP(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
@@ -147,6 +206,7 @@ class License(_message.Message):
                 HDCP_V2_2: _ClassVar[License.KeyContainer.OutputProtection.HDCP]
                 HDCP_V2_3: _ClassVar[License.KeyContainer.OutputProtection.HDCP]
                 HDCP_NO_DIGITAL_OUTPUT: _ClassVar[License.KeyContainer.OutputProtection.HDCP]
+
             HDCP_NONE: License.KeyContainer.OutputProtection.HDCP
             HDCP_V1: License.KeyContainer.OutputProtection.HDCP
             HDCP_V2: License.KeyContainer.OutputProtection.HDCP
@@ -160,6 +220,7 @@ class License(_message.Message):
                 COPY_FREE: _ClassVar[License.KeyContainer.OutputProtection.CGMS]
                 COPY_ONCE: _ClassVar[License.KeyContainer.OutputProtection.CGMS]
                 COPY_NEVER: _ClassVar[License.KeyContainer.OutputProtection.CGMS]
+
             CGMS_NONE: License.KeyContainer.OutputProtection.CGMS
             COPY_FREE: License.KeyContainer.OutputProtection.CGMS
             COPY_ONCE: License.KeyContainer.OutputProtection.CGMS
@@ -168,6 +229,7 @@ class License(_message.Message):
                 __slots__ = ()
                 HDCP_SRM_RULE_NONE: _ClassVar[License.KeyContainer.OutputProtection.HdcpSrmRule]
                 CURRENT_SRM: _ClassVar[License.KeyContainer.OutputProtection.HdcpSrmRule]
+
             HDCP_SRM_RULE_NONE: License.KeyContainer.OutputProtection.HdcpSrmRule
             CURRENT_SRM: License.KeyContainer.OutputProtection.HdcpSrmRule
             HDCP_FIELD_NUMBER: _ClassVar[int]
@@ -180,7 +242,15 @@ class License(_message.Message):
             hdcp_srm_rule: License.KeyContainer.OutputProtection.HdcpSrmRule
             disable_analog_output: bool
             disable_digital_output: bool
-            def __init__(self, hdcp: _Optional[_Union[License.KeyContainer.OutputProtection.HDCP, str]] = ..., cgms_flags: _Optional[_Union[License.KeyContainer.OutputProtection.CGMS, str]] = ..., hdcp_srm_rule: _Optional[_Union[License.KeyContainer.OutputProtection.HdcpSrmRule, str]] = ..., disable_analog_output: bool = ..., disable_digital_output: bool = ...) -> None: ...
+            def __init__(
+                self,
+                hdcp: _Optional[_Union[License.KeyContainer.OutputProtection.HDCP, str]] = ...,
+                cgms_flags: _Optional[_Union[License.KeyContainer.OutputProtection.CGMS, str]] = ...,
+                hdcp_srm_rule: _Optional[_Union[License.KeyContainer.OutputProtection.HdcpSrmRule, str]] = ...,
+                disable_analog_output: bool = ...,
+                disable_digital_output: bool = ...,
+            ) -> None: ...
+
         class VideoResolutionConstraint(_message.Message):
             __slots__ = ("min_resolution_pixels", "max_resolution_pixels", "required_protection")
             MIN_RESOLUTION_PIXELS_FIELD_NUMBER: _ClassVar[int]
@@ -189,7 +259,10 @@ class License(_message.Message):
             min_resolution_pixels: int
             max_resolution_pixels: int
             required_protection: License.KeyContainer.OutputProtection
-            def __init__(self, min_resolution_pixels: _Optional[int] = ..., max_resolution_pixels: _Optional[int] = ..., required_protection: _Optional[_Union[License.KeyContainer.OutputProtection, _Mapping]] = ...) -> None: ...
+            def __init__(
+                self, min_resolution_pixels: _Optional[int] = ..., max_resolution_pixels: _Optional[int] = ..., required_protection: _Optional[_Union[License.KeyContainer.OutputProtection, _Mapping]] = ...
+            ) -> None: ...
+
         class OperatorSessionKeyPermissions(_message.Message):
             __slots__ = ("allow_encrypt", "allow_decrypt", "allow_sign", "allow_signature_verify")
             ALLOW_ENCRYPT_FIELD_NUMBER: _ClassVar[int]
@@ -201,6 +274,7 @@ class License(_message.Message):
             allow_sign: bool
             allow_signature_verify: bool
             def __init__(self, allow_encrypt: bool = ..., allow_decrypt: bool = ..., allow_sign: bool = ..., allow_signature_verify: bool = ...) -> None: ...
+
         ID_FIELD_NUMBER: _ClassVar[int]
         IV_FIELD_NUMBER: _ClassVar[int]
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -225,7 +299,22 @@ class License(_message.Message):
         video_resolution_constraints: _containers.RepeatedCompositeFieldContainer[License.KeyContainer.VideoResolutionConstraint]
         anti_rollback_usage_table: bool
         track_label: str
-        def __init__(self, id: _Optional[bytes] = ..., iv: _Optional[bytes] = ..., key: _Optional[bytes] = ..., type: _Optional[_Union[License.KeyContainer.KeyType, str]] = ..., level: _Optional[_Union[License.KeyContainer.SecurityLevel, str]] = ..., required_protection: _Optional[_Union[License.KeyContainer.OutputProtection, _Mapping]] = ..., requested_protection: _Optional[_Union[License.KeyContainer.OutputProtection, _Mapping]] = ..., key_control: _Optional[_Union[License.KeyContainer.KeyControl, _Mapping]] = ..., operator_session_key_permissions: _Optional[_Union[License.KeyContainer.OperatorSessionKeyPermissions, _Mapping]] = ..., video_resolution_constraints: _Optional[_Iterable[_Union[License.KeyContainer.VideoResolutionConstraint, _Mapping]]] = ..., anti_rollback_usage_table: bool = ..., track_label: _Optional[str] = ...) -> None: ...
+        def __init__(
+            self,
+            id: _Optional[bytes] = ...,
+            iv: _Optional[bytes] = ...,
+            key: _Optional[bytes] = ...,
+            type: _Optional[_Union[License.KeyContainer.KeyType, str]] = ...,
+            level: _Optional[_Union[License.KeyContainer.SecurityLevel, str]] = ...,
+            required_protection: _Optional[_Union[License.KeyContainer.OutputProtection, _Mapping]] = ...,
+            requested_protection: _Optional[_Union[License.KeyContainer.OutputProtection, _Mapping]] = ...,
+            key_control: _Optional[_Union[License.KeyContainer.KeyControl, _Mapping]] = ...,
+            operator_session_key_permissions: _Optional[_Union[License.KeyContainer.OperatorSessionKeyPermissions, _Mapping]] = ...,
+            video_resolution_constraints: _Optional[_Iterable[_Union[License.KeyContainer.VideoResolutionConstraint, _Mapping]]] = ...,
+            anti_rollback_usage_table: bool = ...,
+            track_label: _Optional[str] = ...,
+        ) -> None: ...
+
     ID_FIELD_NUMBER: _ClassVar[int]
     POLICY_FIELD_NUMBER: _ClassVar[int]
     KEY_FIELD_NUMBER: _ClassVar[int]
@@ -248,7 +337,20 @@ class License(_message.Message):
     srm_update: bytes
     platform_verification_status: PlatformVerificationStatus
     group_ids: _containers.RepeatedScalarFieldContainer[bytes]
-    def __init__(self, id: _Optional[_Union[LicenseIdentification, _Mapping]] = ..., policy: _Optional[_Union[License.Policy, _Mapping]] = ..., key: _Optional[_Iterable[_Union[License.KeyContainer, _Mapping]]] = ..., license_start_time: _Optional[int] = ..., remote_attestation_verified: bool = ..., provider_client_token: _Optional[bytes] = ..., protection_scheme: _Optional[int] = ..., srm_requirement: _Optional[bytes] = ..., srm_update: _Optional[bytes] = ..., platform_verification_status: _Optional[_Union[PlatformVerificationStatus, str]] = ..., group_ids: _Optional[_Iterable[bytes]] = ...) -> None: ...
+    def __init__(
+        self,
+        id: _Optional[_Union[LicenseIdentification, _Mapping]] = ...,
+        policy: _Optional[_Union[License.Policy, _Mapping]] = ...,
+        key: _Optional[_Iterable[_Union[License.KeyContainer, _Mapping]]] = ...,
+        license_start_time: _Optional[int] = ...,
+        remote_attestation_verified: bool = ...,
+        provider_client_token: _Optional[bytes] = ...,
+        protection_scheme: _Optional[int] = ...,
+        srm_requirement: _Optional[bytes] = ...,
+        srm_update: _Optional[bytes] = ...,
+        platform_verification_status: _Optional[_Union[PlatformVerificationStatus, str]] = ...,
+        group_ids: _Optional[_Iterable[bytes]] = ...,
+    ) -> None: ...
 
 class LicenseRequest(_message.Message):
     __slots__ = ("client_id", "content_id", "type", "request_time", "key_control_nonce_deprecated", "protocol_version", "key_control_nonce", "encrypted_client_id")
@@ -257,6 +359,7 @@ class LicenseRequest(_message.Message):
         NEW: _ClassVar[LicenseRequest.RequestType]
         RENEWAL: _ClassVar[LicenseRequest.RequestType]
         RELEASE: _ClassVar[LicenseRequest.RequestType]
+
     NEW: LicenseRequest.RequestType
     RENEWAL: LicenseRequest.RequestType
     RELEASE: LicenseRequest.RequestType
@@ -271,6 +374,7 @@ class LicenseRequest(_message.Message):
             license_type: LicenseType
             request_id: bytes
             def __init__(self, pssh_data: _Optional[_Iterable[bytes]] = ..., license_type: _Optional[_Union[LicenseType, str]] = ..., request_id: _Optional[bytes] = ...) -> None: ...
+
         class WebmKeyId(_message.Message):
             __slots__ = ("header", "license_type", "request_id")
             HEADER_FIELD_NUMBER: _ClassVar[int]
@@ -280,6 +384,7 @@ class LicenseRequest(_message.Message):
             license_type: LicenseType
             request_id: bytes
             def __init__(self, header: _Optional[bytes] = ..., license_type: _Optional[_Union[LicenseType, str]] = ..., request_id: _Optional[bytes] = ...) -> None: ...
+
         class ExistingLicense(_message.Message):
             __slots__ = ("license_id", "seconds_since_started", "seconds_since_last_played", "session_usage_table_entry")
             LICENSE_ID_FIELD_NUMBER: _ClassVar[int]
@@ -290,13 +395,21 @@ class LicenseRequest(_message.Message):
             seconds_since_started: int
             seconds_since_last_played: int
             session_usage_table_entry: bytes
-            def __init__(self, license_id: _Optional[_Union[LicenseIdentification, _Mapping]] = ..., seconds_since_started: _Optional[int] = ..., seconds_since_last_played: _Optional[int] = ..., session_usage_table_entry: _Optional[bytes] = ...) -> None: ...
+            def __init__(
+                self,
+                license_id: _Optional[_Union[LicenseIdentification, _Mapping]] = ...,
+                seconds_since_started: _Optional[int] = ...,
+                seconds_since_last_played: _Optional[int] = ...,
+                session_usage_table_entry: _Optional[bytes] = ...,
+            ) -> None: ...
+
         class InitData(_message.Message):
             __slots__ = ("init_data_type", "init_data", "license_type", "request_id")
             class InitDataType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
                 __slots__ = ()
                 CENC: _ClassVar[LicenseRequest.ContentIdentification.InitData.InitDataType]
                 WEBM: _ClassVar[LicenseRequest.ContentIdentification.InitData.InitDataType]
+
             CENC: LicenseRequest.ContentIdentification.InitData.InitDataType
             WEBM: LicenseRequest.ContentIdentification.InitData.InitDataType
             INIT_DATA_TYPE_FIELD_NUMBER: _ClassVar[int]
@@ -307,7 +420,14 @@ class LicenseRequest(_message.Message):
             init_data: bytes
             license_type: LicenseType
             request_id: bytes
-            def __init__(self, init_data_type: _Optional[_Union[LicenseRequest.ContentIdentification.InitData.InitDataType, str]] = ..., init_data: _Optional[bytes] = ..., license_type: _Optional[_Union[LicenseType, str]] = ..., request_id: _Optional[bytes] = ...) -> None: ...
+            def __init__(
+                self,
+                init_data_type: _Optional[_Union[LicenseRequest.ContentIdentification.InitData.InitDataType, str]] = ...,
+                init_data: _Optional[bytes] = ...,
+                license_type: _Optional[_Union[LicenseType, str]] = ...,
+                request_id: _Optional[bytes] = ...,
+            ) -> None: ...
+
         WIDEVINE_PSSH_DATA_FIELD_NUMBER: _ClassVar[int]
         WEBM_KEY_ID_FIELD_NUMBER: _ClassVar[int]
         EXISTING_LICENSE_FIELD_NUMBER: _ClassVar[int]
@@ -316,7 +436,14 @@ class LicenseRequest(_message.Message):
         webm_key_id: LicenseRequest.ContentIdentification.WebmKeyId
         existing_license: LicenseRequest.ContentIdentification.ExistingLicense
         init_data: LicenseRequest.ContentIdentification.InitData
-        def __init__(self, widevine_pssh_data: _Optional[_Union[LicenseRequest.ContentIdentification.WidevinePsshData, _Mapping]] = ..., webm_key_id: _Optional[_Union[LicenseRequest.ContentIdentification.WebmKeyId, _Mapping]] = ..., existing_license: _Optional[_Union[LicenseRequest.ContentIdentification.ExistingLicense, _Mapping]] = ..., init_data: _Optional[_Union[LicenseRequest.ContentIdentification.InitData, _Mapping]] = ...) -> None: ...
+        def __init__(
+            self,
+            widevine_pssh_data: _Optional[_Union[LicenseRequest.ContentIdentification.WidevinePsshData, _Mapping]] = ...,
+            webm_key_id: _Optional[_Union[LicenseRequest.ContentIdentification.WebmKeyId, _Mapping]] = ...,
+            existing_license: _Optional[_Union[LicenseRequest.ContentIdentification.ExistingLicense, _Mapping]] = ...,
+            init_data: _Optional[_Union[LicenseRequest.ContentIdentification.InitData, _Mapping]] = ...,
+        ) -> None: ...
+
     CLIENT_ID_FIELD_NUMBER: _ClassVar[int]
     CONTENT_ID_FIELD_NUMBER: _ClassVar[int]
     TYPE_FIELD_NUMBER: _ClassVar[int]
@@ -333,7 +460,17 @@ class LicenseRequest(_message.Message):
     protocol_version: ProtocolVersion
     key_control_nonce: int
     encrypted_client_id: EncryptedClientIdentification
-    def __init__(self, client_id: _Optional[_Union[ClientIdentification, _Mapping]] = ..., content_id: _Optional[_Union[LicenseRequest.ContentIdentification, _Mapping]] = ..., type: _Optional[_Union[LicenseRequest.RequestType, str]] = ..., request_time: _Optional[int] = ..., key_control_nonce_deprecated: _Optional[bytes] = ..., protocol_version: _Optional[_Union[ProtocolVersion, str]] = ..., key_control_nonce: _Optional[int] = ..., encrypted_client_id: _Optional[_Union[EncryptedClientIdentification, _Mapping]] = ...) -> None: ...
+    def __init__(
+        self,
+        client_id: _Optional[_Union[ClientIdentification, _Mapping]] = ...,
+        content_id: _Optional[_Union[LicenseRequest.ContentIdentification, _Mapping]] = ...,
+        type: _Optional[_Union[LicenseRequest.RequestType, str]] = ...,
+        request_time: _Optional[int] = ...,
+        key_control_nonce_deprecated: _Optional[bytes] = ...,
+        protocol_version: _Optional[_Union[ProtocolVersion, str]] = ...,
+        key_control_nonce: _Optional[int] = ...,
+        encrypted_client_id: _Optional[_Union[EncryptedClientIdentification, _Mapping]] = ...,
+    ) -> None: ...
 
 class MetricData(_message.Message):
     __slots__ = ("stage_name", "metric_data")
@@ -341,6 +478,7 @@ class MetricData(_message.Message):
         __slots__ = ()
         LATENCY: _ClassVar[MetricData.MetricType]
         TIMESTAMP: _ClassVar[MetricData.MetricType]
+
     LATENCY: MetricData.MetricType
     TIMESTAMP: MetricData.MetricType
     class TypeValue(_message.Message):
@@ -350,6 +488,7 @@ class MetricData(_message.Message):
         type: MetricData.MetricType
         value: int
         def __init__(self, type: _Optional[_Union[MetricData.MetricType, str]] = ..., value: _Optional[int] = ...) -> None: ...
+
     STAGE_NAME_FIELD_NUMBER: _ClassVar[int]
     METRIC_DATA_FIELD_NUMBER: _ClassVar[int]
     stage_name: str
@@ -378,6 +517,7 @@ class SignedMessage(_message.Message):
         CAS_LICENSE: _ClassVar[SignedMessage.MessageType]
         EXTERNAL_LICENSE_REQUEST: _ClassVar[SignedMessage.MessageType]
         EXTERNAL_LICENSE: _ClassVar[SignedMessage.MessageType]
+
     LICENSE_REQUEST: SignedMessage.MessageType
     LICENSE: SignedMessage.MessageType
     ERROR_RESPONSE: SignedMessage.MessageType
@@ -393,6 +533,7 @@ class SignedMessage(_message.Message):
         UNDEFINED: _ClassVar[SignedMessage.SessionKeyType]
         WRAPPED_AES_KEY: _ClassVar[SignedMessage.SessionKeyType]
         EPHERMERAL_ECC_PUBLIC_KEY: _ClassVar[SignedMessage.SessionKeyType]
+
     UNDEFINED: SignedMessage.SessionKeyType
     WRAPPED_AES_KEY: SignedMessage.SessionKeyType
     EPHERMERAL_ECC_PUBLIC_KEY: SignedMessage.SessionKeyType
@@ -414,7 +555,18 @@ class SignedMessage(_message.Message):
     service_version_info: VersionInfo
     session_key_type: SignedMessage.SessionKeyType
     oemcrypto_core_message: bytes
-    def __init__(self, type: _Optional[_Union[SignedMessage.MessageType, str]] = ..., msg: _Optional[bytes] = ..., signature: _Optional[bytes] = ..., session_key: _Optional[bytes] = ..., remote_attestation: _Optional[bytes] = ..., metric_data: _Optional[_Iterable[_Union[MetricData, _Mapping]]] = ..., service_version_info: _Optional[_Union[VersionInfo, _Mapping]] = ..., session_key_type: _Optional[_Union[SignedMessage.SessionKeyType, str]] = ..., oemcrypto_core_message: _Optional[bytes] = ...) -> None: ...
+    def __init__(
+        self,
+        type: _Optional[_Union[SignedMessage.MessageType, str]] = ...,
+        msg: _Optional[bytes] = ...,
+        signature: _Optional[bytes] = ...,
+        session_key: _Optional[bytes] = ...,
+        remote_attestation: _Optional[bytes] = ...,
+        metric_data: _Optional[_Iterable[_Union[MetricData, _Mapping]]] = ...,
+        service_version_info: _Optional[_Union[VersionInfo, _Mapping]] = ...,
+        session_key_type: _Optional[_Union[SignedMessage.SessionKeyType, str]] = ...,
+        oemcrypto_core_message: _Optional[bytes] = ...,
+    ) -> None: ...
 
 class ClientIdentification(_message.Message):
     __slots__ = ("type", "token", "client_info", "provider_client_token", "license_counter", "client_capabilities", "vmp_data", "device_credentials")
@@ -424,6 +576,7 @@ class ClientIdentification(_message.Message):
         DRM_DEVICE_CERTIFICATE: _ClassVar[ClientIdentification.TokenType]
         REMOTE_ATTESTATION_CERTIFICATE: _ClassVar[ClientIdentification.TokenType]
         OEM_DEVICE_CERTIFICATE: _ClassVar[ClientIdentification.TokenType]
+
     KEYBOX: ClientIdentification.TokenType
     DRM_DEVICE_CERTIFICATE: ClientIdentification.TokenType
     REMOTE_ATTESTATION_CERTIFICATE: ClientIdentification.TokenType
@@ -435,8 +588,22 @@ class ClientIdentification(_message.Message):
         name: str
         value: str
         def __init__(self, name: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
+
     class ClientCapabilities(_message.Message):
-        __slots__ = ("client_token", "session_token", "video_resolution_constraints", "max_hdcp_version", "oem_crypto_api_version", "anti_rollback_usage_table", "srm_version", "can_update_srm", "supported_certificate_key_type", "analog_output_capabilities", "can_disable_analog_output", "resource_rating_tier")
+        __slots__ = (
+            "client_token",
+            "session_token",
+            "video_resolution_constraints",
+            "max_hdcp_version",
+            "oem_crypto_api_version",
+            "anti_rollback_usage_table",
+            "srm_version",
+            "can_update_srm",
+            "supported_certificate_key_type",
+            "analog_output_capabilities",
+            "can_disable_analog_output",
+            "resource_rating_tier",
+        )
         class HdcpVersion(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
             __slots__ = ()
             HDCP_NONE: _ClassVar[ClientIdentification.ClientCapabilities.HdcpVersion]
@@ -446,6 +613,7 @@ class ClientIdentification(_message.Message):
             HDCP_V2_2: _ClassVar[ClientIdentification.ClientCapabilities.HdcpVersion]
             HDCP_V2_3: _ClassVar[ClientIdentification.ClientCapabilities.HdcpVersion]
             HDCP_NO_DIGITAL_OUTPUT: _ClassVar[ClientIdentification.ClientCapabilities.HdcpVersion]
+
         HDCP_NONE: ClientIdentification.ClientCapabilities.HdcpVersion
         HDCP_V1: ClientIdentification.ClientCapabilities.HdcpVersion
         HDCP_V2: ClientIdentification.ClientCapabilities.HdcpVersion
@@ -460,6 +628,7 @@ class ClientIdentification(_message.Message):
             ECC_SECP256R1: _ClassVar[ClientIdentification.ClientCapabilities.CertificateKeyType]
             ECC_SECP384R1: _ClassVar[ClientIdentification.ClientCapabilities.CertificateKeyType]
             ECC_SECP521R1: _ClassVar[ClientIdentification.ClientCapabilities.CertificateKeyType]
+
         RSA_2048: ClientIdentification.ClientCapabilities.CertificateKeyType
         RSA_3072: ClientIdentification.ClientCapabilities.CertificateKeyType
         ECC_SECP256R1: ClientIdentification.ClientCapabilities.CertificateKeyType
@@ -471,6 +640,7 @@ class ClientIdentification(_message.Message):
             ANALOG_OUTPUT_NONE: _ClassVar[ClientIdentification.ClientCapabilities.AnalogOutputCapabilities]
             ANALOG_OUTPUT_SUPPORTED: _ClassVar[ClientIdentification.ClientCapabilities.AnalogOutputCapabilities]
             ANALOG_OUTPUT_SUPPORTS_CGMS_A: _ClassVar[ClientIdentification.ClientCapabilities.AnalogOutputCapabilities]
+
         ANALOG_OUTPUT_UNKNOWN: ClientIdentification.ClientCapabilities.AnalogOutputCapabilities
         ANALOG_OUTPUT_NONE: ClientIdentification.ClientCapabilities.AnalogOutputCapabilities
         ANALOG_OUTPUT_SUPPORTED: ClientIdentification.ClientCapabilities.AnalogOutputCapabilities
@@ -499,7 +669,22 @@ class ClientIdentification(_message.Message):
         analog_output_capabilities: ClientIdentification.ClientCapabilities.AnalogOutputCapabilities
         can_disable_analog_output: bool
         resource_rating_tier: int
-        def __init__(self, client_token: bool = ..., session_token: bool = ..., video_resolution_constraints: bool = ..., max_hdcp_version: _Optional[_Union[ClientIdentification.ClientCapabilities.HdcpVersion, str]] = ..., oem_crypto_api_version: _Optional[int] = ..., anti_rollback_usage_table: bool = ..., srm_version: _Optional[int] = ..., can_update_srm: bool = ..., supported_certificate_key_type: _Optional[_Iterable[_Union[ClientIdentification.ClientCapabilities.CertificateKeyType, str]]] = ..., analog_output_capabilities: _Optional[_Union[ClientIdentification.ClientCapabilities.AnalogOutputCapabilities, str]] = ..., can_disable_analog_output: bool = ..., resource_rating_tier: _Optional[int] = ...) -> None: ...
+        def __init__(
+            self,
+            client_token: bool = ...,
+            session_token: bool = ...,
+            video_resolution_constraints: bool = ...,
+            max_hdcp_version: _Optional[_Union[ClientIdentification.ClientCapabilities.HdcpVersion, str]] = ...,
+            oem_crypto_api_version: _Optional[int] = ...,
+            anti_rollback_usage_table: bool = ...,
+            srm_version: _Optional[int] = ...,
+            can_update_srm: bool = ...,
+            supported_certificate_key_type: _Optional[_Iterable[_Union[ClientIdentification.ClientCapabilities.CertificateKeyType, str]]] = ...,
+            analog_output_capabilities: _Optional[_Union[ClientIdentification.ClientCapabilities.AnalogOutputCapabilities, str]] = ...,
+            can_disable_analog_output: bool = ...,
+            resource_rating_tier: _Optional[int] = ...,
+        ) -> None: ...
+
     class ClientCredentials(_message.Message):
         __slots__ = ("type", "token")
         TYPE_FIELD_NUMBER: _ClassVar[int]
@@ -507,6 +692,7 @@ class ClientIdentification(_message.Message):
         type: ClientIdentification.TokenType
         token: bytes
         def __init__(self, type: _Optional[_Union[ClientIdentification.TokenType, str]] = ..., token: _Optional[bytes] = ...) -> None: ...
+
     TYPE_FIELD_NUMBER: _ClassVar[int]
     TOKEN_FIELD_NUMBER: _ClassVar[int]
     CLIENT_INFO_FIELD_NUMBER: _ClassVar[int]
@@ -523,7 +709,17 @@ class ClientIdentification(_message.Message):
     client_capabilities: ClientIdentification.ClientCapabilities
     vmp_data: bytes
     device_credentials: _containers.RepeatedCompositeFieldContainer[ClientIdentification.ClientCredentials]
-    def __init__(self, type: _Optional[_Union[ClientIdentification.TokenType, str]] = ..., token: _Optional[bytes] = ..., client_info: _Optional[_Iterable[_Union[ClientIdentification.NameValue, _Mapping]]] = ..., provider_client_token: _Optional[bytes] = ..., license_counter: _Optional[int] = ..., client_capabilities: _Optional[_Union[ClientIdentification.ClientCapabilities, _Mapping]] = ..., vmp_data: _Optional[bytes] = ..., device_credentials: _Optional[_Iterable[_Union[ClientIdentification.ClientCredentials, _Mapping]]] = ...) -> None: ...
+    def __init__(
+        self,
+        type: _Optional[_Union[ClientIdentification.TokenType, str]] = ...,
+        token: _Optional[bytes] = ...,
+        client_info: _Optional[_Iterable[_Union[ClientIdentification.NameValue, _Mapping]]] = ...,
+        provider_client_token: _Optional[bytes] = ...,
+        license_counter: _Optional[int] = ...,
+        client_capabilities: _Optional[_Union[ClientIdentification.ClientCapabilities, _Mapping]] = ...,
+        vmp_data: _Optional[bytes] = ...,
+        device_credentials: _Optional[_Iterable[_Union[ClientIdentification.ClientCredentials, _Mapping]]] = ...,
+    ) -> None: ...
 
 class EncryptedClientIdentification(_message.Message):
     __slots__ = ("provider_id", "service_certificate_serial_number", "encrypted_client_id", "encrypted_client_id_iv", "encrypted_privacy_key")
@@ -537,7 +733,14 @@ class EncryptedClientIdentification(_message.Message):
     encrypted_client_id: bytes
     encrypted_client_id_iv: bytes
     encrypted_privacy_key: bytes
-    def __init__(self, provider_id: _Optional[str] = ..., service_certificate_serial_number: _Optional[bytes] = ..., encrypted_client_id: _Optional[bytes] = ..., encrypted_client_id_iv: _Optional[bytes] = ..., encrypted_privacy_key: _Optional[bytes] = ...) -> None: ...
+    def __init__(
+        self,
+        provider_id: _Optional[str] = ...,
+        service_certificate_serial_number: _Optional[bytes] = ...,
+        encrypted_client_id: _Optional[bytes] = ...,
+        encrypted_client_id_iv: _Optional[bytes] = ...,
+        encrypted_privacy_key: _Optional[bytes] = ...,
+    ) -> None: ...
 
 class DrmCertificate(_message.Message):
     __slots__ = ("type", "serial_number", "creation_time_seconds", "expiration_time_seconds", "public_key", "system_id", "test_device_deprecated", "provider_id", "service_types", "algorithm", "rot_id", "encryption_key")
@@ -548,6 +751,7 @@ class DrmCertificate(_message.Message):
         DEVICE: _ClassVar[DrmCertificate.Type]
         SERVICE: _ClassVar[DrmCertificate.Type]
         PROVISIONER: _ClassVar[DrmCertificate.Type]
+
     ROOT: DrmCertificate.Type
     DEVICE_MODEL: DrmCertificate.Type
     DEVICE: DrmCertificate.Type
@@ -560,6 +764,7 @@ class DrmCertificate(_message.Message):
         LICENSE_SERVER_PROXY_SDK: _ClassVar[DrmCertificate.ServiceType]
         PROVISIONING_SDK: _ClassVar[DrmCertificate.ServiceType]
         CAS_PROXY_SDK: _ClassVar[DrmCertificate.ServiceType]
+
     UNKNOWN_SERVICE_TYPE: DrmCertificate.ServiceType
     LICENSE_SERVER_SDK: DrmCertificate.ServiceType
     LICENSE_SERVER_PROXY_SDK: DrmCertificate.ServiceType
@@ -572,6 +777,7 @@ class DrmCertificate(_message.Message):
         ECC_SECP256R1: _ClassVar[DrmCertificate.Algorithm]
         ECC_SECP384R1: _ClassVar[DrmCertificate.Algorithm]
         ECC_SECP521R1: _ClassVar[DrmCertificate.Algorithm]
+
     UNKNOWN_ALGORITHM: DrmCertificate.Algorithm
     RSA: DrmCertificate.Algorithm
     ECC_SECP256R1: DrmCertificate.Algorithm
@@ -584,6 +790,7 @@ class DrmCertificate(_message.Message):
         public_key: bytes
         algorithm: DrmCertificate.Algorithm
         def __init__(self, public_key: _Optional[bytes] = ..., algorithm: _Optional[_Union[DrmCertificate.Algorithm, str]] = ...) -> None: ...
+
     TYPE_FIELD_NUMBER: _ClassVar[int]
     SERIAL_NUMBER_FIELD_NUMBER: _ClassVar[int]
     CREATION_TIME_SECONDS_FIELD_NUMBER: _ClassVar[int]
@@ -608,7 +815,21 @@ class DrmCertificate(_message.Message):
     algorithm: DrmCertificate.Algorithm
     rot_id: bytes
     encryption_key: DrmCertificate.EncryptionKey
-    def __init__(self, type: _Optional[_Union[DrmCertificate.Type, str]] = ..., serial_number: _Optional[bytes] = ..., creation_time_seconds: _Optional[int] = ..., expiration_time_seconds: _Optional[int] = ..., public_key: _Optional[bytes] = ..., system_id: _Optional[int] = ..., test_device_deprecated: bool = ..., provider_id: _Optional[str] = ..., service_types: _Optional[_Iterable[_Union[DrmCertificate.ServiceType, str]]] = ..., algorithm: _Optional[_Union[DrmCertificate.Algorithm, str]] = ..., rot_id: _Optional[bytes] = ..., encryption_key: _Optional[_Union[DrmCertificate.EncryptionKey, _Mapping]] = ...) -> None: ...
+    def __init__(
+        self,
+        type: _Optional[_Union[DrmCertificate.Type, str]] = ...,
+        serial_number: _Optional[bytes] = ...,
+        creation_time_seconds: _Optional[int] = ...,
+        expiration_time_seconds: _Optional[int] = ...,
+        public_key: _Optional[bytes] = ...,
+        system_id: _Optional[int] = ...,
+        test_device_deprecated: bool = ...,
+        provider_id: _Optional[str] = ...,
+        service_types: _Optional[_Iterable[_Union[DrmCertificate.ServiceType, str]]] = ...,
+        algorithm: _Optional[_Union[DrmCertificate.Algorithm, str]] = ...,
+        rot_id: _Optional[bytes] = ...,
+        encryption_key: _Optional[_Union[DrmCertificate.EncryptionKey, _Mapping]] = ...,
+    ) -> None: ...
 
 class SignedDrmCertificate(_message.Message):
     __slots__ = ("drm_certificate", "signature", "signer", "hash_algorithm")
@@ -620,15 +841,34 @@ class SignedDrmCertificate(_message.Message):
     signature: bytes
     signer: SignedDrmCertificate
     hash_algorithm: HashAlgorithmProto
-    def __init__(self, drm_certificate: _Optional[bytes] = ..., signature: _Optional[bytes] = ..., signer: _Optional[_Union[SignedDrmCertificate, _Mapping]] = ..., hash_algorithm: _Optional[_Union[HashAlgorithmProto, str]] = ...) -> None: ...
+    def __init__(
+        self, drm_certificate: _Optional[bytes] = ..., signature: _Optional[bytes] = ..., signer: _Optional[_Union[SignedDrmCertificate, _Mapping]] = ..., hash_algorithm: _Optional[_Union[HashAlgorithmProto, str]] = ...
+    ) -> None: ...
 
 class WidevinePsshData(_message.Message):
-    __slots__ = ("key_ids", "content_id", "crypto_period_index", "protection_scheme", "crypto_period_seconds", "type", "key_sequence", "group_ids", "entitled_keys", "video_feature", "algorithm", "provider", "track_type", "policy", "grouped_license")
+    __slots__ = (
+        "key_ids",
+        "content_id",
+        "crypto_period_index",
+        "protection_scheme",
+        "crypto_period_seconds",
+        "type",
+        "key_sequence",
+        "group_ids",
+        "entitled_keys",
+        "video_feature",
+        "algorithm",
+        "provider",
+        "track_type",
+        "policy",
+        "grouped_license",
+    )
     class Type(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
         __slots__ = ()
         SINGLE: _ClassVar[WidevinePsshData.Type]
         ENTITLEMENT: _ClassVar[WidevinePsshData.Type]
         ENTITLED_KEY: _ClassVar[WidevinePsshData.Type]
+
     SINGLE: WidevinePsshData.Type
     ENTITLEMENT: WidevinePsshData.Type
     ENTITLED_KEY: WidevinePsshData.Type
@@ -636,6 +876,7 @@ class WidevinePsshData(_message.Message):
         __slots__ = ()
         UNENCRYPTED: _ClassVar[WidevinePsshData.Algorithm]
         AESCTR: _ClassVar[WidevinePsshData.Algorithm]
+
     UNENCRYPTED: WidevinePsshData.Algorithm
     AESCTR: WidevinePsshData.Algorithm
     class EntitledKey(_message.Message):
@@ -650,7 +891,10 @@ class WidevinePsshData(_message.Message):
         key: bytes
         iv: bytes
         entitlement_key_size_bytes: int
-        def __init__(self, entitlement_key_id: _Optional[bytes] = ..., key_id: _Optional[bytes] = ..., key: _Optional[bytes] = ..., iv: _Optional[bytes] = ..., entitlement_key_size_bytes: _Optional[int] = ...) -> None: ...
+        def __init__(
+            self, entitlement_key_id: _Optional[bytes] = ..., key_id: _Optional[bytes] = ..., key: _Optional[bytes] = ..., iv: _Optional[bytes] = ..., entitlement_key_size_bytes: _Optional[int] = ...
+        ) -> None: ...
+
     KEY_IDS_FIELD_NUMBER: _ClassVar[int]
     CONTENT_ID_FIELD_NUMBER: _ClassVar[int]
     CRYPTO_PERIOD_INDEX_FIELD_NUMBER: _ClassVar[int]
@@ -681,7 +925,24 @@ class WidevinePsshData(_message.Message):
     track_type: str
     policy: str
     grouped_license: bytes
-    def __init__(self, key_ids: _Optional[_Iterable[bytes]] = ..., content_id: _Optional[bytes] = ..., crypto_period_index: _Optional[int] = ..., protection_scheme: _Optional[int] = ..., crypto_period_seconds: _Optional[int] = ..., type: _Optional[_Union[WidevinePsshData.Type, str]] = ..., key_sequence: _Optional[int] = ..., group_ids: _Optional[_Iterable[bytes]] = ..., entitled_keys: _Optional[_Iterable[_Union[WidevinePsshData.EntitledKey, _Mapping]]] = ..., video_feature: _Optional[str] = ..., algorithm: _Optional[_Union[WidevinePsshData.Algorithm, str]] = ..., provider: _Optional[str] = ..., track_type: _Optional[str] = ..., policy: _Optional[str] = ..., grouped_license: _Optional[bytes] = ...) -> None: ...
+    def __init__(
+        self,
+        key_ids: _Optional[_Iterable[bytes]] = ...,
+        content_id: _Optional[bytes] = ...,
+        crypto_period_index: _Optional[int] = ...,
+        protection_scheme: _Optional[int] = ...,
+        crypto_period_seconds: _Optional[int] = ...,
+        type: _Optional[_Union[WidevinePsshData.Type, str]] = ...,
+        key_sequence: _Optional[int] = ...,
+        group_ids: _Optional[_Iterable[bytes]] = ...,
+        entitled_keys: _Optional[_Iterable[_Union[WidevinePsshData.EntitledKey, _Mapping]]] = ...,
+        video_feature: _Optional[str] = ...,
+        algorithm: _Optional[_Union[WidevinePsshData.Algorithm, str]] = ...,
+        provider: _Optional[str] = ...,
+        track_type: _Optional[str] = ...,
+        policy: _Optional[str] = ...,
+        grouped_license: _Optional[bytes] = ...,
+    ) -> None: ...
 
 class VmpData(_message.Message):
     __slots__ = ("certificates", "signed_binary_info", "cdm_host_files", "cdm_call_chain_files", "current_process_file", "host_file_indexes", "call_chain_file_indexes", "current_process_file_index")
@@ -693,6 +954,7 @@ class VmpData(_message.Message):
             HASH_ALGORITHM_SHA_1: _ClassVar[VmpData.SignedBinaryInfo.HashAlgorithmProto]
             HASH_ALGORITHM_SHA_256: _ClassVar[VmpData.SignedBinaryInfo.HashAlgorithmProto]
             HASH_ALGORITHM_SHA_384: _ClassVar[VmpData.SignedBinaryInfo.HashAlgorithmProto]
+
         HASH_ALGORITHM_UNSPECIFIED: VmpData.SignedBinaryInfo.HashAlgorithmProto
         HASH_ALGORITHM_SHA_1: VmpData.SignedBinaryInfo.HashAlgorithmProto
         HASH_ALGORITHM_SHA_256: VmpData.SignedBinaryInfo.HashAlgorithmProto
@@ -709,7 +971,16 @@ class VmpData(_message.Message):
         flags: int
         signature: bytes
         hash_algorithm: VmpData.SignedBinaryInfo.HashAlgorithmProto
-        def __init__(self, file_name: _Optional[str] = ..., certificate_index: _Optional[int] = ..., binary_hash: _Optional[bytes] = ..., flags: _Optional[int] = ..., signature: _Optional[bytes] = ..., hash_algorithm: _Optional[_Union[VmpData.SignedBinaryInfo.HashAlgorithmProto, str]] = ...) -> None: ...
+        def __init__(
+            self,
+            file_name: _Optional[str] = ...,
+            certificate_index: _Optional[int] = ...,
+            binary_hash: _Optional[bytes] = ...,
+            flags: _Optional[int] = ...,
+            signature: _Optional[bytes] = ...,
+            hash_algorithm: _Optional[_Union[VmpData.SignedBinaryInfo.HashAlgorithmProto, str]] = ...,
+        ) -> None: ...
+
     CERTIFICATES_FIELD_NUMBER: _ClassVar[int]
     SIGNED_BINARY_INFO_FIELD_NUMBER: _ClassVar[int]
     CDM_HOST_FILES_FIELD_NUMBER: _ClassVar[int]
@@ -726,4 +997,14 @@ class VmpData(_message.Message):
     host_file_indexes: _containers.RepeatedScalarFieldContainer[int]
     call_chain_file_indexes: _containers.RepeatedScalarFieldContainer[int]
     current_process_file_index: _containers.RepeatedScalarFieldContainer[int]
-    def __init__(self, certificates: _Optional[_Iterable[bytes]] = ..., signed_binary_info: _Optional[_Iterable[_Union[VmpData.SignedBinaryInfo, _Mapping]]] = ..., cdm_host_files: _Optional[_Iterable[_Union[VmpData.SignedBinaryInfo, _Mapping]]] = ..., cdm_call_chain_files: _Optional[_Iterable[_Union[VmpData.SignedBinaryInfo, _Mapping]]] = ..., current_process_file: _Optional[_Union[VmpData.SignedBinaryInfo, _Mapping]] = ..., host_file_indexes: _Optional[_Iterable[int]] = ..., call_chain_file_indexes: _Optional[_Iterable[int]] = ..., current_process_file_index: _Optional[_Iterable[int]] = ...) -> None: ...
+    def __init__(
+        self,
+        certificates: _Optional[_Iterable[bytes]] = ...,
+        signed_binary_info: _Optional[_Iterable[_Union[VmpData.SignedBinaryInfo, _Mapping]]] = ...,
+        cdm_host_files: _Optional[_Iterable[_Union[VmpData.SignedBinaryInfo, _Mapping]]] = ...,
+        cdm_call_chain_files: _Optional[_Iterable[_Union[VmpData.SignedBinaryInfo, _Mapping]]] = ...,
+        current_process_file: _Optional[_Union[VmpData.SignedBinaryInfo, _Mapping]] = ...,
+        host_file_indexes: _Optional[_Iterable[int]] = ...,
+        call_chain_file_indexes: _Optional[_Iterable[int]] = ...,
+        current_process_file_index: _Optional[_Iterable[int]] = ...,
+    ) -> None: ...

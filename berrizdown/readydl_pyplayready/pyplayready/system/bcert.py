@@ -3,7 +3,7 @@ from __future__ import annotations
 import collections.abc
 
 # monkey patch for construct 2.8.8 compatibility
-if not hasattr(collections, 'Sequence'):
+if not hasattr(collections, "Sequence"):
     collections.Sequence = collections.abc.Sequence
 
 import time
@@ -35,11 +35,11 @@ class BCertCertType(IntEnum):
     SILVERLIGHT = 0x00000007
     APPLICATION = 0x00000008
     METERING = 0x00000009
-    KEYFILESIGNER = 0x0000000a
-    SERVER = 0x0000000b
-    LICENSESIGNER = 0x0000000c
-    SECURETIMESERVER = 0x0000000d
-    RPROVMODELAUTH = 0x0000000e
+    KEYFILESIGNER = 0x0000000A
+    SERVER = 0x0000000B
+    LICENSESIGNER = 0x0000000C
+    SECURETIMESERVER = 0x0000000D
+    RPROVMODELAUTH = 0x0000000E
 
 
 class BCertObjType(IntEnum):
@@ -93,12 +93,12 @@ class BCertKeyUsage(IntEnum):
     ISSUER_LINK = 0x00000007
     ISSUER_DOMAIN = 0x00000008
     ISSUER_SILVERLIGHT = 0x00000009
-    ISSUER_APPLICATION = 0x0000000a
-    ISSUER_CRL = 0x0000000b
-    ISSUER_METERING = 0x0000000c
-    ISSUER_SIGN_KEYFILE = 0x0000000d
-    SIGN_KEYFILE = 0x0000000e
-    ISSUER_SERVER = 0x0000000f
+    ISSUER_APPLICATION = 0x0000000A
+    ISSUER_CRL = 0x0000000B
+    ISSUER_METERING = 0x0000000C
+    ISSUER_SIGN_KEYFILE = 0x0000000D
+    SIGN_KEYFILE = 0x0000000E
+    ISSUER_SERVER = 0x0000000F
     ENCRYPTKEY_SAMPLE_PROTECTION_RC4 = 0x00000010
     RESERVED2 = 0x00000011
     ISSUER_SIGN_LICENSE = 0x00000012
@@ -134,135 +134,66 @@ class _BCertStructs:
         "length" / Int32ub,
     )
 
-    BasicInfo = Struct(
-        "cert_id" / Bytes(16),
-        "security_level" / Int32ub,
-        "flags" / Int32ub,
-        "cert_type" / Int32ub,
-        "public_key_digest" / Bytes(32),
-        "expiration_date" / Int32ub,
-        "client_id" / Bytes(16)
-    )
+    BasicInfo = Struct("cert_id" / Bytes(16), "security_level" / Int32ub, "flags" / Int32ub, "cert_type" / Int32ub, "public_key_digest" / Bytes(32), "expiration_date" / Int32ub, "client_id" / Bytes(16))
 
     # TODO: untested
-    DomainInfo = Struct(
-        "service_id" / Bytes(16),
-        "account_id" / Bytes(16),
-        "revision_timestamp" / Int32ub,
-        "domain_url_length" / Int32ub,
-        "domain_url" / Bytes((this.domain_url_length + 3) & 0xfffffffc)
-    )
+    DomainInfo = Struct("service_id" / Bytes(16), "account_id" / Bytes(16), "revision_timestamp" / Int32ub, "domain_url_length" / Int32ub, "domain_url" / Bytes((this.domain_url_length + 3) & 0xFFFFFFFC))
 
     # TODO: untested
-    PCInfo = Struct(
-        "security_version" / Int32ub
-    )
+    PCInfo = Struct("security_version" / Int32ub)
 
-    DeviceInfo = Struct(
-        "max_license" / Int32ub,
-        "max_header" / Int32ub,
-        "max_chain_depth" / Int32ub
-    )
+    DeviceInfo = Struct("max_license" / Int32ub, "max_header" / Int32ub, "max_chain_depth" / Int32ub)
 
     FeatureInfo = Struct(
         "feature_count" / Int32ub,  # max. 32
-        "features" / Array(this.feature_count, Int32ub)
+        "features" / Array(this.feature_count, Int32ub),
     )
 
     KeyInfo = Struct(
         "key_count" / Int32ub,
-        "cert_keys" / Array(this.key_count, Struct(
-            "type" / Int16ub,
-            "length" / Int16ub,
-            "flags" / Int32ub,
-            "key" / Bytes(this.length // 8),
-            "usages_count" / Int32ub,
-            "usages" / Array(this.usages_count, Int32ub)
-        ))
+        "cert_keys" / Array(this.key_count, Struct("type" / Int16ub, "length" / Int16ub, "flags" / Int32ub, "key" / Bytes(this.length // 8), "usages_count" / Int32ub, "usages" / Array(this.usages_count, Int32ub))),
     )
 
     ManufacturerInfo = Struct(
         "flags" / Int32ub,
         "manufacturer_name_length" / Int32ub,
-        "manufacturer_name" / Bytes((this.manufacturer_name_length + 3) & 0xfffffffc),
+        "manufacturer_name" / Bytes((this.manufacturer_name_length + 3) & 0xFFFFFFFC),
         "model_name_length" / Int32ub,
-        "model_name" / Bytes((this.model_name_length + 3) & 0xfffffffc),
+        "model_name" / Bytes((this.model_name_length + 3) & 0xFFFFFFFC),
         "model_number_length" / Int32ub,
-        "model_number" / Bytes((this.model_number_length + 3) & 0xfffffffc),
+        "model_number" / Bytes((this.model_number_length + 3) & 0xFFFFFFFC),
     )
 
-    SignatureInfo = Struct(
-        "signature_type" / Int16ub,
-        "signature_size" / Int16ub,
-        "signature" / Bytes(this.signature_size),
-        "signature_key_size" / Int32ub,
-        "signature_key" / Bytes(this.signature_key_size // 8)
-    )
+    SignatureInfo = Struct("signature_type" / Int16ub, "signature_size" / Int16ub, "signature" / Bytes(this.signature_size), "signature_key_size" / Int32ub, "signature_key" / Bytes(this.signature_key_size // 8))
 
     # TODO: untested
-    SilverlightInfo = Struct(
-        "security_version" / Int32ub,
-        "platform_identifier" / Int32ub
-    )
+    SilverlightInfo = Struct("security_version" / Int32ub, "platform_identifier" / Int32ub)
 
     # TODO: untested
-    MeteringInfo = Struct(
-        "metering_id" / Bytes(16),
-        "metering_url_length" / Int32ub,
-        "metering_url" / Bytes((this.metering_url_length + 3) & 0xfffffffc)
-    )
+    MeteringInfo = Struct("metering_id" / Bytes(16), "metering_url_length" / Int32ub, "metering_url" / Bytes((this.metering_url_length + 3) & 0xFFFFFFFC))
 
-    ExtDataSignKeyInfo = Struct(
-        "key_type" / Int16ub,
-        "key_length" / Int16ub,
-        "flags" / Int32ub,
-        "key" / Bytes(this.key_length // 8)
-    )
+    ExtDataSignKeyInfo = Struct("key_type" / Int16ub, "key_length" / Int16ub, "flags" / Int32ub, "key" / Bytes(this.key_length // 8))
 
     # TODO: untested
-    DataRecord = Struct(
-        "data_size" / Int32ub,
-        "data" / Bytes(this.data_size)
-    )
+    DataRecord = Struct("data_size" / Int32ub, "data" / Bytes(this.data_size))
 
-    ExtDataSignature = Struct(
-        "signature_type" / Int16ub,
-        "signature_size" / Int16ub,
-        "signature" / Bytes(this.signature_size)
-    )
+    ExtDataSignature = Struct("signature_type" / Int16ub, "signature_size" / Int16ub, "signature" / Bytes(this.signature_size))
 
-    ExtDataHwid = Struct(
-        "record_length" / Int32ub,
-        "record_data" / Bytes(this.record_length),
-        "padding" / Bytes((4 - (this.record_length % 4)) % 4)
-    )
+    ExtDataHwid = Struct("record_length" / Int32ub, "record_data" / Bytes(this.record_length), "padding" / Bytes((4 - (this.record_length % 4)) % 4))
 
     # defined manually, since refactoring everything is not worth it
-    ExtDataContainer = Struct(
-        "record" / Struct(
-            Embedded(Header),
-            Embedded(ExtDataHwid)
-        ),
-        "signature" / Struct(
-            Embedded(Header),
-            Embedded(ExtDataSignature)
-        )
-    )
+    ExtDataContainer = Struct("record" / Struct(Embedded(Header), Embedded(ExtDataHwid)), "signature" / Struct(Embedded(Header), Embedded(ExtDataSignature)))
 
     # TODO: untested
-    ServerInfo = Struct(
-        "warning_days" / Int32ub
-    )
+    ServerInfo = Struct("warning_days" / Int32ub)
 
     # TODO: untested
-    SecurityVersion = Struct(
-        "security_version" / Int32ub,
-        "platform_identifier" / Int32ub
-    )
+    SecurityVersion = Struct("security_version" / Int32ub, "platform_identifier" / Int32ub)
 
     Attribute = Struct(
         Embedded(Header),
-        "attribute" / Switch(
+        "attribute"
+        / Switch(
             lambda this_: this_.tag,
             {
                 BCertObjType.BASIC: BasicInfo,
@@ -281,95 +212,36 @@ class _BCertStructs:
                 # BCertObjType.EXTDATA_HWID: ExtDataHwid,
                 BCertObjType.SERVER: ServerInfo,
                 BCertObjType.SECURITY_VERSION: SecurityVersion,
-                BCertObjType.SECURITY_VERSION_2: SecurityVersion
+                BCertObjType.SECURITY_VERSION_2: SecurityVersion,
             },
-            default=Bytes(this.length - 8)
-        )
+            default=Bytes(this.length - 8),
+        ),
     )
 
-    BCert = Struct(
-        "signature" / Const(b"CERT"),
-        "version" / Int32ub,
-        "total_length" / Int32ub,
-        "certificate_length" / Int32ub,
-        "attributes" / GreedyRange(Attribute)
-    )
+    BCert = Struct("signature" / Const(b"CERT"), "version" / Int32ub, "total_length" / Int32ub, "certificate_length" / Int32ub, "attributes" / GreedyRange(Attribute))
 
-    BCertChain = Struct(
-        "signature" / Const(b"CHAI"),
-        "version" / Int32ub,
-        "total_length" / Int32ub,
-        "flags" / Int32ub,
-        "certificate_count" / Int32ub,
-        "certificates" / GreedyRange(BCert)
-    )
+    BCertChain = Struct("signature" / Const(b"CHAI"), "version" / Int32ub, "total_length" / Int32ub, "flags" / Int32ub, "certificate_count" / Int32ub, "certificates" / GreedyRange(BCert))
 
 
 class Certificate(_BCertStructs):
     """Represents a BCert"""
 
-    def __init__(
-            self,
-            parsed_bcert: Container,
-            bcert_obj: _BCertStructs.BCert = _BCertStructs.BCert
-    ):
+    def __init__(self, parsed_bcert: Container, bcert_obj: _BCertStructs.BCert = _BCertStructs.BCert):
         self.parsed = parsed_bcert
         self._BCERT = bcert_obj
 
     @classmethod
-    def new_leaf_cert(
-            cls,
-            cert_id: bytes,
-            security_level: int,
-            client_id: bytes,
-            signing_key: ECCKey,
-            encryption_key: ECCKey,
-            group_key: ECCKey,
-            parent: CertificateChain,
-            expiry: int = 0xFFFFFFFF
-    ) -> Certificate:
+    def new_leaf_cert(cls, cert_id: bytes, security_level: int, client_id: bytes, signing_key: ECCKey, encryption_key: ECCKey, group_key: ECCKey, parent: CertificateChain, expiry: int = 0xFFFFFFFF) -> Certificate:
         basic_info = Container(
-            cert_id=cert_id,
-            security_level=security_level,
-            flags=BCertFlag.EMPTY,
-            cert_type=BCertCertType.DEVICE,
-            public_key_digest=signing_key.public_sha256_digest(),
-            expiration_date=expiry,
-            client_id=client_id
+            cert_id=cert_id, security_level=security_level, flags=BCertFlag.EMPTY, cert_type=BCertCertType.DEVICE, public_key_digest=signing_key.public_sha256_digest(), expiration_date=expiry, client_id=client_id
         )
-        basic_info_attribute = Container(
-            flags=BCertObjFlag.MUST_UNDERSTAND,
-            tag=BCertObjType.BASIC,
-            length=len(_BCertStructs.BasicInfo.build(basic_info)) + 8,
-            attribute=basic_info
-        )
+        basic_info_attribute = Container(flags=BCertObjFlag.MUST_UNDERSTAND, tag=BCertObjType.BASIC, length=len(_BCertStructs.BasicInfo.build(basic_info)) + 8, attribute=basic_info)
 
-        device_info = Container(
-            max_license=10240,
-            max_header=15360,
-            max_chain_depth=2
-        )
-        device_info_attribute = Container(
-            flags=BCertObjFlag.MUST_UNDERSTAND,
-            tag=BCertObjType.DEVICE,
-            length=len(_BCertStructs.DeviceInfo.build(device_info)) + 8,
-            attribute=device_info
-        )
+        device_info = Container(max_license=10240, max_header=15360, max_chain_depth=2)
+        device_info_attribute = Container(flags=BCertObjFlag.MUST_UNDERSTAND, tag=BCertObjType.DEVICE, length=len(_BCertStructs.DeviceInfo.build(device_info)) + 8, attribute=device_info)
 
-        feature = Container(
-            feature_count=3,
-            features=ListContainer([
-                BCertFeatures.SECURE_CLOCK,
-                BCertFeatures.SUPPORTS_CRLS,
-                BCertFeatures.SUPPORTS_PR3_FEATURES
-            ])
-        )
-        feature_attribute = Container(
-            flags=BCertObjFlag.MUST_UNDERSTAND,
-            tag=BCertObjType.FEATURE,
-            length=len(_BCertStructs.FeatureInfo.build(feature)) + 8,
-            attribute=feature
-        )
+        feature = Container(feature_count=3, features=ListContainer([BCertFeatures.SECURE_CLOCK, BCertFeatures.SUPPORTS_CRLS, BCertFeatures.SUPPORTS_PR3_FEATURES]))
+        feature_attribute = Container(flags=BCertObjFlag.MUST_UNDERSTAND, tag=BCertObjType.FEATURE, length=len(_BCertStructs.FeatureInfo.build(feature)) + 8, attribute=feature)
 
         signing_key_public_bytes = signing_key.public_bytes()
         cert_key_sign = Container(
@@ -378,9 +250,7 @@ class Certificate(_BCertStructs):
             flags=BCertFlag.EMPTY,
             key=signing_key_public_bytes,
             usages_count=1,
-            usages=ListContainer([
-                BCertKeyUsage.SIGN
-            ])
+            usages=ListContainer([BCertKeyUsage.SIGN]),
         )
 
         encryption_key_public_bytes = encryption_key.public_bytes()
@@ -390,24 +260,11 @@ class Certificate(_BCertStructs):
             flags=BCertFlag.EMPTY,
             key=encryption_key_public_bytes,
             usages_count=1,
-            usages=ListContainer([
-                BCertKeyUsage.ENCRYPT_KEY
-            ])
+            usages=ListContainer([BCertKeyUsage.ENCRYPT_KEY]),
         )
 
-        key_info = Container(
-            key_count=2,
-            cert_keys=ListContainer([
-                cert_key_sign,
-                cert_key_encrypt
-            ])
-        )
-        key_info_attribute = Container(
-            flags=BCertObjFlag.MUST_UNDERSTAND,
-            tag=BCertObjType.KEY,
-            length=len(_BCertStructs.KeyInfo.build(key_info)) + 8,
-            attribute=key_info
-        )
+        key_info = Container(key_count=2, cert_keys=ListContainer([cert_key_sign, cert_key_encrypt]))
+        key_info_attribute = Container(flags=BCertObjFlag.MUST_UNDERSTAND, tag=BCertObjType.KEY, length=len(_BCertStructs.KeyInfo.build(key_info)) + 8, attribute=key_info)
 
         manufacturer_info = parent.get(0).get_attribute(BCertObjType.MANUFACTURER)
 
@@ -416,13 +273,15 @@ class Certificate(_BCertStructs):
             version=1,
             total_length=0,  # filled at a later time
             certificate_length=0,  # filled at a later time
-            attributes=ListContainer([
-                basic_info_attribute,
-                device_info_attribute,
-                feature_attribute,
-                key_info_attribute,
-                manufacturer_info,
-            ])
+            attributes=ListContainer(
+                [
+                    basic_info_attribute,
+                    device_info_attribute,
+                    feature_attribute,
+                    key_info_attribute,
+                    manufacturer_info,
+                ]
+            ),
         )
 
         payload = _BCertStructs.BCert.build(new_bcert_container)
@@ -439,14 +298,9 @@ class Certificate(_BCertStructs):
             signature_size=len(signature),
             signature=signature,
             signature_key_size=len(group_key_public_bytes) * 8,  # bits
-            signature_key=group_key_public_bytes
+            signature_key=group_key_public_bytes,
         )
-        signature_info_attribute = Container(
-            flags=BCertObjFlag.MUST_UNDERSTAND,
-            tag=BCertObjType.SIGNATURE,
-            length=len(_BCertStructs.SignatureInfo.build(signature_info)) + 8,
-            attribute=signature_info
-        )
+        signature_info_attribute = Container(flags=BCertObjFlag.MUST_UNDERSTAND, tag=BCertObjType.SIGNATURE, length=len(_BCertStructs.SignatureInfo.build(signature_info)) + 8, attribute=signature_info)
         new_bcert_container.attributes.append(signature_info_attribute)
 
         return cls(new_bcert_container)
@@ -459,10 +313,7 @@ class Certificate(_BCertStructs):
             raise ValueError(f"Expecting Bytes or Base64 input, got {data!r}")
 
         cert = _BCertStructs.BCert
-        return cls(
-            parsed_bcert=cert.parse(data),
-            bcert_obj=cert
-        )
+        return cls(parsed_bcert=cert.parse(data), bcert_obj=cert)
 
     def get_attribute(self, type_: int) -> Optional[Container]:
         for attribute in self.parsed.attributes:
@@ -549,11 +400,7 @@ class Certificate(_BCertStructs):
 
         sign_key_bytes = sign_key.attribute.key
 
-        signing_key = ECC.construct(
-            point_x=int.from_bytes(sign_key_bytes[:32], "big"),
-            point_y=int.from_bytes(sign_key_bytes[32:], "big"),
-            curve="P-256"
-        )
+        signing_key = ECC.construct(point_x=int.from_bytes(sign_key_bytes[:32], "big"), point_y=int.from_bytes(sign_key_bytes[32:], "big"), curve="P-256")
 
         extdata = self.get_attribute(BCertObjType.EXTDATACONTAINER)
         if not extdata:
@@ -563,11 +410,7 @@ class Certificate(_BCertStructs):
 
         sign_data = _BCertStructs.ExtDataContainer.subcons[0].build(extdata.attribute.record)
 
-        if not Crypto.ecc256_verify(
-            public_key=signing_key,
-            data=sign_data,
-            signature=signature
-        ):
+        if not Crypto.ecc256_verify(public_key=signing_key, data=sign_data, signature=signature):
             raise InvalidCertificate("Signature of certificate extdata is not authentic")
 
     def verify_signature(self) -> None:
@@ -578,19 +421,11 @@ class Certificate(_BCertStructs):
         signature_attribute = signature_object.attribute
         raw_signature_key = signature_attribute.signature_key
 
-        signature_key = ECC.construct(
-            curve='P-256',
-            point_x=int.from_bytes(raw_signature_key[:32], 'big'),
-            point_y=int.from_bytes(raw_signature_key[32:], 'big')
-        )
+        signature_key = ECC.construct(curve="P-256", point_x=int.from_bytes(raw_signature_key[:32], "big"), point_y=int.from_bytes(raw_signature_key[32:], "big"))
 
-        sign_payload = self.dumps()[:self.parsed.certificate_length]
+        sign_payload = self.dumps()[: self.parsed.certificate_length]
 
-        if not Crypto.ecc256_verify(
-            public_key=signature_key,
-            data=sign_payload,
-            signature=signature_attribute.signature
-        ):
+        if not Crypto.ecc256_verify(public_key=signature_key, data=sign_payload, signature=signature_attribute.signature):
             raise InvalidCertificate("Signature of certificate is not authentic")
 
         basic_info_attribute = self.get_attribute(BCertObjType.BASIC)
@@ -604,18 +439,76 @@ class Certificate(_BCertStructs):
 class CertificateChain(_BCertStructs):
     """Represents a BCertChain"""
 
-    MSPlayReadyRootIssuerPubKey = bytes([
-        0x86, 0x4D, 0x61, 0xCF, 0xF2, 0x25, 0x6E, 0x42, 0x2C, 0x56, 0x8B, 0x3C, 0x28, 0x00, 0x1C, 0xFB,
-        0x3E, 0x15, 0x27, 0x65, 0x85, 0x84, 0xBA, 0x05, 0x21, 0xB7, 0x9B, 0x18, 0x28, 0xD9, 0x36, 0xDE,
-        0x1D, 0x82, 0x6A, 0x8F, 0xC3, 0xE6, 0xE7, 0xFA, 0x7A, 0x90, 0xD5, 0xCA, 0x29, 0x46, 0xF1, 0xF6,
-        0x4A, 0x2E, 0xFB, 0x9F, 0x5D, 0xCF, 0xFE, 0x7E, 0x43, 0x4E, 0xB4, 0x42, 0x93, 0xFA, 0xC5, 0xAB
-    ])
+    MSPlayReadyRootIssuerPubKey = bytes(
+        [
+            0x86,
+            0x4D,
+            0x61,
+            0xCF,
+            0xF2,
+            0x25,
+            0x6E,
+            0x42,
+            0x2C,
+            0x56,
+            0x8B,
+            0x3C,
+            0x28,
+            0x00,
+            0x1C,
+            0xFB,
+            0x3E,
+            0x15,
+            0x27,
+            0x65,
+            0x85,
+            0x84,
+            0xBA,
+            0x05,
+            0x21,
+            0xB7,
+            0x9B,
+            0x18,
+            0x28,
+            0xD9,
+            0x36,
+            0xDE,
+            0x1D,
+            0x82,
+            0x6A,
+            0x8F,
+            0xC3,
+            0xE6,
+            0xE7,
+            0xFA,
+            0x7A,
+            0x90,
+            0xD5,
+            0xCA,
+            0x29,
+            0x46,
+            0xF1,
+            0xF6,
+            0x4A,
+            0x2E,
+            0xFB,
+            0x9F,
+            0x5D,
+            0xCF,
+            0xFE,
+            0x7E,
+            0x43,
+            0x4E,
+            0xB4,
+            0x42,
+            0x93,
+            0xFA,
+            0xC5,
+            0xAB,
+        ]
+    )
 
-    def __init__(
-            self,
-            parsed_bcert_chain: Container,
-            bcert_chain_obj: _BCertStructs.BCertChain = _BCertStructs.BCertChain
-    ):
+    def __init__(self, parsed_bcert_chain: Container, bcert_chain_obj: _BCertStructs.BCertChain = _BCertStructs.BCertChain):
         self.parsed = parsed_bcert_chain
         self._BCERT_CHAIN = bcert_chain_obj
 
@@ -627,10 +520,7 @@ class CertificateChain(_BCertStructs):
             raise ValueError(f"Expecting Bytes or Base64 input, got {data!r}")
 
         cert_chain = _BCertStructs.BCertChain
-        return cls(
-            parsed_bcert_chain=cert_chain.parse(data),
-            bcert_chain_obj=cert_chain
-        )
+        return cls(parsed_bcert_chain=cert_chain.parse(data), bcert_chain_obj=cert_chain)
 
     @classmethod
     def load(cls, path: Union[Path, str]) -> CertificateChain:
@@ -654,11 +544,7 @@ class CertificateChain(_BCertStructs):
 
         raise InvalidCertificateChain("No certificate in the chain contains a name (manufacturer) attribute")
 
-    def verify_chain(
-            self,
-            check_expiry: bool = False,
-            cert_type: Optional[BCertCertType] = None
-    ) -> bool:
+    def verify_chain(self, check_expiry: bool = False, cert_type: Optional[BCertCertType] = None) -> bool:
         # There should be 1-6 certificates in a chain
         if not (1 <= self.count() <= 6):
             raise InvalidCertificateChain("An invalid maximum license chain depth")

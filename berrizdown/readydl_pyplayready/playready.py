@@ -18,7 +18,7 @@ class PlayReadyDRM:
     @cached_property
     def session_id(self) -> bytes:
         return self.cdm.open()
-    
+
     @lru_cache(maxsize=1)
     def build_pr_headers(self, acquirelicenseassertion: str) -> dict[str, str]:
         return {
@@ -26,7 +26,7 @@ class PlayReadyDRM:
             "content-type": "application/octet-stream",
             "acquirelicenseassertion": acquirelicenseassertion,
         }
-        
+
     def pr_pssh_checker(self, pssh: str) -> PSSH:
         pssh_obj: PSSH = PSSH(pssh)
         if not pssh_obj.wrm_headers:
@@ -46,11 +46,7 @@ class PlayReadyDRM:
                 timeout=aiohttp.ClientTimeout(total=13.0),
                 connector=aiohttp.TCPConnector(ssl=True),
             ) as client:
-                async with client.post(
-                    url="https://berriz.drmkeyserver.com/playready_license",
-                    headers=headers,
-                    data=challenge
-                ) as response:
+                async with client.post(url="https://berriz.drmkeyserver.com/playready_license", headers=headers, data=challenge) as response:
                     if response.status not in range(200, 299):
                         logger.error(f"Invalid response status code: {response.status} {await response.text()}")
                     else:
@@ -70,7 +66,7 @@ class PlayReadyDRM:
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         self.cdm.close(self.session_id)
-        
+
     def parse_response_key(self) -> list[str]:
         content_keys: list[str] = []
         keys: list = self.cdm.get_keys(self.session_id)

@@ -45,7 +45,6 @@ class SelectedMediaDict(TypedDict):
     cmt: list[dict[str, Any]]
 
 
-
 class Handle_Choice:
     """處理使用者選擇與後續媒體佇列分發"""
 
@@ -111,9 +110,7 @@ class Handle_Choice:
         return self._active_conditions_1 + self._active_conditions_2
 
     async def get_list_data(self) -> MediaLists:
-        board_result, media_result = await asyncio.gather(
-            self._board_chunk(), self._media_chunk()
-        )
+        board_result, media_result = await asyncio.gather(self._board_chunk(), self._media_chunk())
         post_list, notice_list, cmt_list, board_type = board_result
         vod_list, photo_list, live_list = media_result
 
@@ -222,45 +219,24 @@ class Handle_Choice:
             await BerrizAPIClient().close_session()
 
     def print_chosen_boards(self, media: FilteredMediaLists) -> None:
-        active = [
-            label
-            for key, lst in media._asdict().items()
-            if lst and (label := self._BOARD_LABEL.get(key))
-        ]
+        active = [label for key, lst in media._asdict().items() if lst and (label := self._BOARD_LABEL.get(key))]
         if active:
-            label_str = "|".join(
-                f"{Color.fg('yellow' if i % 2 == 0 else 'khaki')}{name}{Color.reset()}"
-                for i, name in enumerate(active)
-            )
+            label_str = "|".join(f"{Color.fg('yellow' if i % 2 == 0 else 'khaki')}{name}{Color.reset()}" for i, name in enumerate(active))
             logger.info(f"Chosen boards: {label_str}")
 
     def print_user_chosen(self) -> None:
         if not self.selected_media:
             return
-        messages = [
-            f"{Color.fg('khaki')}{len(items)} {Color.fg('light_gray')}{label}"
-            for key, label in self._CHOSEN_LABELS
-            if (items := self.selected_media.get(key))
-        ]
+        messages = [f"{Color.fg('khaki')}{len(items)} {Color.fg('light_gray')}{label}" for key, label in self._CHOSEN_LABELS if (items := self.selected_media.get(key))]
         if messages:
-            logger.info(
-                f"{Color.fg('light_gray')}Chosen: {', '.join(messages)}{Color.reset()}"
-            )
+            logger.info(f"{Color.fg('light_gray')}Chosen: {', '.join(messages)}{Color.reset()}")
 
     def print_time_filter(self) -> None:
         time_a = self.time_a.strftime("%Y-%m-%d %H:%M") if self.time_a else "—"
         time_b = self.time_b.strftime("%Y-%m-%d %H:%M") if self.time_b else "—"
-        logger.info(
-            f"{Color.fg('tomato')}Time filter "
-            f"{Color.fg('sand')}{time_a} "
-            f"{Color.fg('light_gray')}- "
-            f"{Color.fg('sand')}{time_b}"
-            f"{Color.reset()}"
-        )
+        logger.info(f"{Color.fg('tomato')}Time filter {Color.fg('sand')}{time_a} {Color.fg('light_gray')}- {Color.fg('sand')}{time_b}{Color.reset()}")
 
-    async def user_selected_media(
-        self, selected_media: SelectedMediaDict | None
-    ) -> SelectedMediaDict:
+    async def user_selected_media(self, selected_media: SelectedMediaDict | None) -> SelectedMediaDict:
         if selected_media is None:
             sys.exit(0)
         self.selected_media = selected_media

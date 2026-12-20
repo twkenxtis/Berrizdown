@@ -20,12 +20,9 @@ from google._upb._message import RepeatedCompositeContainer
 from google.protobuf.message import DecodeError
 
 from berrizdown.pywidevine.device import Device, DeviceTypes
-from berrizdown.pywidevine.exceptions import (InvalidContext, InvalidInitData, InvalidLicenseMessage, InvalidLicenseType,
-                                   InvalidSession, NoKeysLoaded, SignatureMismatch, TooManySessions)
+from berrizdown.pywidevine.exceptions import InvalidContext, InvalidInitData, InvalidLicenseMessage, InvalidLicenseType, InvalidSession, NoKeysLoaded, SignatureMismatch, TooManySessions
 from berrizdown.pywidevine.key import Key
-from berrizdown.pywidevine.license_protocol_pb2 import (ClientIdentification, DrmCertificate, EncryptedClientIdentification,
-                                             License, LicenseRequest, LicenseType, SignedDrmCertificate,
-                                             SignedMessage)
+from berrizdown.pywidevine.license_protocol_pb2 import ClientIdentification, DrmCertificate, EncryptedClientIdentification, License, LicenseRequest, LicenseType, SignedDrmCertificate, SignedMessage
 from berrizdown.pywidevine.pssh import PSSH
 from berrizdown.pywidevine.session import Session
 from berrizdown.pywidevine.utils import get_binary_path
@@ -47,7 +44,8 @@ class Cdm:
         "CpgIqq9L/NGcHc/N9XTMrCjRtBBBbPneiAQwHL2zNMr80NQJeEI6ZC5UYT3wr8+WykqSSdhV5Cs6cD7xdn9qm9Nta/gr52u/DLpP3lnSq8x2"
         "/rZCR7hcQx+8pSJmthn8NpeVQ/ypy727+voOGlXnVaPHvOZV+WRvWCq5z3CqCLl5+Gf2Ogsrf9s2LFvE7NVV2FvKqcWTw4PIV9Sdqrd+QLeF"
         "Hd/SSZiAjjWyWOddeOrAyhb3BHMEwg2T7eTo/xxvF+YkPj89qPwXCYcOxF+6gjomPwzvofcJOxkJkoMmMzcFBDopvab5tDQsyN9UPLGhGC98"
-        "X/8z8QSQ+spbJTYLdgFenFoGq47gLwDS6NWYYQSqzE3Udf2W7pzk4ybyG4PHBYV3s4cyzdq8amvtE/sNSdOKReuHpfQ=")
+        "X/8z8QSQ+spbJTYLdgFenFoGq47gLwDS6NWYYQSqzE3Udf2W7pzk4ybyG4PHBYV3s4cyzdq8amvtE/sNSdOKReuHpfQ="
+    )
     staging_privacy_cert = (
         # Used by Google's staging license server (staging.google.com)
         # This can be publicly accessed without authentication using https://cwip-shaka-proxy.appspot.com/no_auth
@@ -59,33 +57,29 @@ class Cdm:
         "ccB6SOv2FgLMpaPzIDCnKVww2pFbkdwYubyVk7jei7UPDe3BKTi46eA5zd4Y+oLoG7AyYw/pVdhaVmzhVDAL9tTBvRJpZjVrKH1lexjOY9Dv"
         "1F/FJp6X6rEctWPlVkOyb/SfEJwhAa/K81uDLyiPDZ1Flg4lnoX7XSTb0s+Cdkxd2b9yfvvpyGH4aTIfat4YkF9Nkvmm2mU224R1hx0WjocL"
         "sjA89wxul4TJPS3oRa2CYr5+DU4uSgdZzvgtEJ0lksckKfjAF0K64rPeytvDPD5fS69eFuy3Tq26/LfGcF96njtvOUA4P5xRFtICogySKe6W"
-        "nCUZcYMDtQ0BMMM1LgawFNg4VA+KDCJ8ABHg9bOOTimO0sswHrRWSWX1XF15dXolCk65yEqz5lOfa2/fVomeopkU")
+        "nCUZcYMDtQ0BMMM1LgawFNg4VA+KDCJ8ABHg9bOOTimO0sswHrRWSWX1XF15dXolCk65yEqz5lOfa2/fVomeopkU"
+    )
     root_signed_cert = SignedDrmCertificate()
-    root_signed_cert.ParseFromString(base64.b64decode(
-        "CpwDCAASAQAY3ZSIiwUijgMwggGKAoIBgQC0/jnDZZAD2zwRlwnoaM3yw16b8udNI7EQ24dl39z7nzWgVwNTTPZtNX2meNuzNtI/nECplSZy"
-        "f7i+Zt/FIZh4FRZoXS9GDkPLioQ5q/uwNYAivjQji6tTW3LsS7VIaVM+R1/9Cf2ndhOPD5LWTN+udqm62SIQqZ1xRdbX4RklhZxTmpfrhNfM"
-        "qIiCIHAmIP1+QFAn4iWTb7w+cqD6wb0ptE2CXMG0y5xyfrDpihc+GWP8/YJIK7eyM7l97Eu6iR8nuJuISISqGJIOZfXIbBH/azbkdDTKjDOx"
-        "+biOtOYS4AKYeVJeRTP/Edzrw1O6fGAaET0A+9K3qjD6T15Id1sX3HXvb9IZbdy+f7B4j9yCYEy/5CkGXmmMOROtFCXtGbLynwGCDVZEiMg1"
-        "7B8RsyTgWQ035Ec86kt/lzEcgXyUikx9aBWE/6UI/Rjn5yvkRycSEbgj7FiTPKwS0ohtQT3F/hzcufjUUT4H5QNvpxLoEve1zqaWVT94tGSC"
-        "UNIzX5ECAwEAARKAA1jx1k0ECXvf1+9dOwI5F/oUNnVKOGeFVxKnFO41FtU9v0KG9mkAds2T9Hyy355EzUzUrgkYU0Qy7OBhG+XaE9NVxd0a"
-        "y5AeflvG6Q8in76FAv6QMcxrA4S9IsRV+vXyCM1lQVjofSnaBFiC9TdpvPNaV4QXezKHcLKwdpyywxXRESYqI3WZPrl3IjINvBoZwdVlkHZV"
-        "dA8OaU1fTY8Zr9/WFjGUqJJfT7x6Mfiujq0zt+kw0IwKimyDNfiKgbL+HIisKmbF/73mF9BiC9yKRfewPlrIHkokL2yl4xyIFIPVxe9enz2F"
-        "RXPia1BSV0z7kmxmdYrWDRuu8+yvUSIDXQouY5OcCwEgqKmELhfKrnPsIht5rvagcizfB0fbiIYwFHghESKIrNdUdPnzJsKlVshWTwApHQh7"
-        "evuVicPumFSePGuUBRMS9nG5qxPDDJtGCHs9Mmpoyh6ckGLF7RC5HxclzpC5bc3ERvWjYhN0AqdipPpV2d7PouaAdFUGSdUCDA=="
-    ))
+    root_signed_cert.ParseFromString(
+        base64.b64decode(
+            "CpwDCAASAQAY3ZSIiwUijgMwggGKAoIBgQC0/jnDZZAD2zwRlwnoaM3yw16b8udNI7EQ24dl39z7nzWgVwNTTPZtNX2meNuzNtI/nECplSZy"
+            "f7i+Zt/FIZh4FRZoXS9GDkPLioQ5q/uwNYAivjQji6tTW3LsS7VIaVM+R1/9Cf2ndhOPD5LWTN+udqm62SIQqZ1xRdbX4RklhZxTmpfrhNfM"
+            "qIiCIHAmIP1+QFAn4iWTb7w+cqD6wb0ptE2CXMG0y5xyfrDpihc+GWP8/YJIK7eyM7l97Eu6iR8nuJuISISqGJIOZfXIbBH/azbkdDTKjDOx"
+            "+biOtOYS4AKYeVJeRTP/Edzrw1O6fGAaET0A+9K3qjD6T15Id1sX3HXvb9IZbdy+f7B4j9yCYEy/5CkGXmmMOROtFCXtGbLynwGCDVZEiMg1"
+            "7B8RsyTgWQ035Ec86kt/lzEcgXyUikx9aBWE/6UI/Rjn5yvkRycSEbgj7FiTPKwS0ohtQT3F/hzcufjUUT4H5QNvpxLoEve1zqaWVT94tGSC"
+            "UNIzX5ECAwEAARKAA1jx1k0ECXvf1+9dOwI5F/oUNnVKOGeFVxKnFO41FtU9v0KG9mkAds2T9Hyy355EzUzUrgkYU0Qy7OBhG+XaE9NVxd0a"
+            "y5AeflvG6Q8in76FAv6QMcxrA4S9IsRV+vXyCM1lQVjofSnaBFiC9TdpvPNaV4QXezKHcLKwdpyywxXRESYqI3WZPrl3IjINvBoZwdVlkHZV"
+            "dA8OaU1fTY8Zr9/WFjGUqJJfT7x6Mfiujq0zt+kw0IwKimyDNfiKgbL+HIisKmbF/73mF9BiC9yKRfewPlrIHkokL2yl4xyIFIPVxe9enz2F"
+            "RXPia1BSV0z7kmxmdYrWDRuu8+yvUSIDXQouY5OcCwEgqKmELhfKrnPsIht5rvagcizfB0fbiIYwFHghESKIrNdUdPnzJsKlVshWTwApHQh7"
+            "evuVicPumFSePGuUBRMS9nG5qxPDDJtGCHs9Mmpoyh6ckGLF7RC5HxclzpC5bc3ERvWjYhN0AqdipPpV2d7PouaAdFUGSdUCDA=="
+        )
+    )
     root_cert = DrmCertificate()
     root_cert.ParseFromString(root_signed_cert.drm_certificate)
 
     MAX_NUM_OF_SESSIONS = 16
 
-    def __init__(
-        self,
-        device_type: Union[DeviceTypes, str],
-        system_id: int,
-        security_level: int,
-        client_id: ClientIdentification,
-        rsa_key: RSA.RsaKey
-    ):
+    def __init__(self, device_type: Union[DeviceTypes, str], system_id: int, security_level: int, client_id: ClientIdentification, rsa_key: RSA.RsaKey):
         """Initialize a Widevine Content Decryption Module (CDM)."""
         if not device_type:
             raise ValueError("Device Type must be provided")
@@ -127,13 +121,7 @@ class Cdm:
     @classmethod
     def from_device(cls, device: Device) -> Cdm:
         """Initialize a Widevine CDM from a Widevine Device (.wvd) file."""
-        return cls(
-            device_type=device.type,
-            system_id=device.system_id,
-            security_level=device.security_level,
-            client_id=device.client_id,
-            rsa_key=device.private_key
-        )
+        return cls(device_type=device.type, system_id=device.system_id, security_level=device.security_level, client_id=device.client_id, rsa_key=device.private_key)
 
     def open(self) -> bytes:
         """
@@ -238,12 +226,7 @@ class Cdm:
             raise DecodeError(f"Could not parse certificate as a SignedDrmCertificate, {e}")
 
         try:
-            pss. \
-                new(RSA.import_key(self.root_cert.public_key)). \
-                verify(
-                    msg_hash=SHA1.new(signed_drm_certificate.drm_certificate),
-                    signature=signed_drm_certificate.signature
-                )
+            pss.new(RSA.import_key(self.root_cert.public_key)).verify(msg_hash=SHA1.new(signed_drm_certificate.drm_certificate), signature=signed_drm_certificate.signature)
         except (ValueError, TypeError):
             raise SignatureMismatch("Signature Mismatch on SignedDrmCertificate, rejecting certificate")
 
@@ -277,14 +260,7 @@ class Cdm:
 
         return session.service_certificate
 
-    def get_license_challenge(
-        self,
-        session_id: bytes,
-        pssh: PSSH,
-        license_type: str = "STREAMING",
-        privacy_mode: bool = True,
-        optional_parameters: Dict[str, str] = None
-    ) -> bytes:
+    def get_license_challenge(self, session_id: bytes, pssh: PSSH, license_type: str = "STREAMING", privacy_mode: bool = True, optional_parameters: Dict[str, str] = None) -> bytes:
         """
         Get a License Request (Challenge) to send to a License Server.
 
@@ -323,10 +299,7 @@ class Cdm:
         if not isinstance(license_type, str):
             raise InvalidLicenseType(f"Expected license_type to be a {str}, not {license_type!r}")
         if license_type not in LicenseType.keys():
-            raise InvalidLicenseType(
-                f"Invalid license_type value of '{license_type}'. "
-                f"Available values: {LicenseType.keys()}"
-            )
+            raise InvalidLicenseType(f"Invalid license_type value of '{license_type}'. Available values: {LicenseType.keys()}")
 
         if not isinstance(optional_parameters, dict) and optional_parameters:
             raise TypeError(f"Expected optional_parameters to be a {dict}, not {optional_parameters!r}")
@@ -335,7 +308,7 @@ class Cdm:
             # OEMCrypto's request_id seems to be in AES CTR Counter block form with no suffix
             # Bytes 5-8 does not seem random, in real tests they have been consecutive \x00 or \xFF
             # Real example: A0DCE548000000000500000000000000
-            request_id = (get_random_bytes(4) + (b"\x00" * 4))  # (?)
+            request_id = get_random_bytes(4) + (b"\x00" * 4)  # (?)
             request_id += session.number.to_bytes(8, "little")  # counter
             # as you can see in the real example, it is stored as uppercase hex and re-encoded
             # it's really 16 bytes of data, but it's stored as a 32-char HEX string (32 bytes)
@@ -350,39 +323,27 @@ class Cdm:
             modified_client_id.CopyFrom(client_id)
 
             for key, value in reversed(optional_parameters.items()):
-                modified_client_id.client_info.insert(
-                    0,
-                    ClientIdentification.NameValue(name=key, value=value)
-                )
+                modified_client_id.client_info.insert(0, ClientIdentification.NameValue(name=key, value=value))
 
             client_id = modified_client_id
 
         license_request = LicenseRequest(
-            client_id=(
-                client_id
-            ) if not (session.service_certificate and privacy_mode) else None,
-            encrypted_client_id=self.encrypt_client_id(
-                client_id=client_id,
-                service_certificate=session.service_certificate
-            ) if session.service_certificate and privacy_mode else None,
+            client_id=(client_id) if not (session.service_certificate and privacy_mode) else None,
+            encrypted_client_id=self.encrypt_client_id(client_id=client_id, service_certificate=session.service_certificate) if session.service_certificate and privacy_mode else None,
             content_id=LicenseRequest.ContentIdentification(
                 widevine_pssh_data=LicenseRequest.ContentIdentification.WidevinePsshData(
                     pssh_data=[pssh.init_data],  # either a WidevineCencHeader or custom data
                     license_type=license_type,
-                    request_id=request_id
+                    request_id=request_id,
                 )
             ),
             type="NEW",
             request_time=int(time.time()),
             protocol_version="VERSION_2_1",
-            key_control_nonce=random.randrange(1, 2 ** 31),
+            key_control_nonce=random.randrange(1, 2**31),
         ).SerializeToString()
 
-        signed_license_request = SignedMessage(
-            type="LICENSE_REQUEST",
-            msg=license_request,
-            signature=self.__signer.sign(SHA1.new(license_request))
-        ).SerializeToString()
+        signed_license_request = SignedMessage(type="LICENSE_REQUEST", msg=license_request, signature=self.__signer.sign(SHA1.new(license_request))).SerializeToString()
 
         session.context[request_id] = self.derive_context(license_request)
 
@@ -437,10 +398,7 @@ class Cdm:
             raise InvalidLicenseMessage(f"Expecting license_response to be a SignedMessage, got {license_message!r}")
 
         if license_message.type != SignedMessage.MessageType.Value("LICENSE"):
-            raise InvalidLicenseMessage(
-                f"Expecting a LICENSE message, not a "
-                f"'{SignedMessage.MessageType.Name(license_message.type)}' message."
-            )
+            raise InvalidLicenseMessage(f"Expecting a LICENSE message, not a '{SignedMessage.MessageType.Name(license_message.type)}' message.")
 
         licence = License()
         licence.ParseFromString(license_message.msg)
@@ -449,29 +407,19 @@ class Cdm:
         if not context:
             raise InvalidContext("Cannot parse a license message without first making a license request")
 
-        enc_key, mac_key_server, _ = self.derive_keys(
-            *context,
-            key=self.__decrypter.decrypt(license_message.session_key)
-        )
+        enc_key, mac_key_server, _ = self.derive_keys(*context, key=self.__decrypter.decrypt(license_message.session_key))
 
         # 1. Explicitly use the original `license_message.msg` instead of a re-serializing from `licence`
         #    as some differences may end up in the output due to differences in the proto schema
         # 2. The oemcrypto_core_message (unknown purpose) is part of the signature algorithm starting with
         #    OEM Crypto API v16 and if available, must be prefixed when HMAC'ing a signature.
 
-        computed_signature = HMAC. \
-            new(mac_key_server, digestmod=SHA256). \
-            update(license_message.oemcrypto_core_message or b""). \
-            update(license_message.msg). \
-            digest()
+        computed_signature = HMAC.new(mac_key_server, digestmod=SHA256).update(license_message.oemcrypto_core_message or b"").update(license_message.msg).digest()
 
         if license_message.signature != computed_signature:
             raise SignatureMismatch("Signature Mismatch on License Message, rejecting license")
 
-        session.keys = [
-            Key.from_key_container(key, enc_key)
-            for key in licence.key
-        ]
+        session.keys = [Key.from_key_container(key, enc_key) for key in licence.key]
 
         del session.context[licence.id.request_id]
 
@@ -502,20 +450,9 @@ class Cdm:
         except ValueError as e:
             raise ValueError(f"Could not parse type_ as a {License.KeyContainer.KeyType}, {e}")
 
-        return [
-            key
-            for key in session.keys
-            if not type_ or key.type == License.KeyContainer.KeyType.Name(type_)
-        ]
+        return [key for key in session.keys if not type_ or key.type == License.KeyContainer.KeyType.Name(type_)]
 
-    def decrypt(
-        self,
-        session_id: bytes,
-        input_file: Union[Path, str],
-        output_file: Union[Path, str],
-        temp_dir: Optional[Union[Path, str]] = None,
-        exists_ok: bool = False
-    ) -> int:
+    def decrypt(self, session_id: bytes, input_file: Union[Path, str], output_file: Union[Path, str], temp_dir: Optional[Union[Path, str]] = None, exists_ok: bool = False) -> int:
         """
         Decrypt a Widevine-encrypted file using Shaka-packager.
         Shaka-packager is much more stable than mp4decrypt.
@@ -574,16 +511,19 @@ class Cdm:
         args = [
             f"input={input_file},stream=0,output={output_file}",
             "--enable_raw_key_decryption",
-            "--keys", ",".join([
-                label
-                for i, key in enumerate(session.keys)
-                for label in [
-                    f"label=1_{i}:key_id={key.kid.hex}:key={key.key.hex()}",
-                    # some services need the KID blanked, e.g., Apple TV+
-                    f"label=2_{i}:key_id={'0' * 32}:key={key.key.hex()}"
+            "--keys",
+            ",".join(
+                [
+                    label
+                    for i, key in enumerate(session.keys)
+                    for label in [
+                        f"label=1_{i}:key_id={key.kid.hex}:key={key.key.hex()}",
+                        # some services need the KID blanked, e.g., Apple TV+
+                        f"label=2_{i}:key_id={'0' * 32}:key={key.key.hex()}",
+                    ]
+                    if key.type == "CONTENT"
                 ]
-                if key.type == "CONTENT"
-            ])
+            ),
         ]
 
         if temp_dir_:
@@ -593,12 +533,7 @@ class Cdm:
         return subprocess.check_call([executable, *args])
 
     @staticmethod
-    def encrypt_client_id(
-        client_id: ClientIdentification,
-        service_certificate: Union[SignedDrmCertificate, DrmCertificate],
-        key: Optional[bytes] = None,
-        iv: Optional[bytes] = None
-    ) -> EncryptedClientIdentification:
+    def encrypt_client_id(client_id: ClientIdentification, service_certificate: Union[SignedDrmCertificate, DrmCertificate], key: Optional[bytes] = None, iv: Optional[bytes] = None) -> EncryptedClientIdentification:
         """Encrypt the Client ID with the Service's Privacy Certificate."""
         privacy_key = key or get_random_bytes(16)
         privacy_iv = iv or get_random_bytes(16)
@@ -613,13 +548,9 @@ class Cdm:
         encrypted_client_id = EncryptedClientIdentification(
             provider_id=service_certificate.provider_id,
             service_certificate_serial_number=service_certificate.serial_number,
-            encrypted_client_id=AES.
-            new(privacy_key, AES.MODE_CBC, privacy_iv).
-            encrypt(Padding.pad(client_id.SerializeToString(), 16)),
+            encrypted_client_id=AES.new(privacy_key, AES.MODE_CBC, privacy_iv).encrypt(Padding.pad(client_id.SerializeToString(), 16)),
             encrypted_client_id_iv=privacy_iv,
-            encrypted_privacy_key=PKCS1_OAEP.
-            new(RSA.importKey(service_certificate.public_key)).
-            encrypt(privacy_key)
+            encrypted_privacy_key=PKCS1_OAEP.new(RSA.importKey(service_certificate.public_key)).encrypt(privacy_key),
         )
 
         return encrypted_client_id
@@ -663,10 +594,7 @@ class Cdm:
         """
 
         def _derive(session_key: bytes, context: bytes, counter: int) -> bytes:
-            return CMAC. \
-                new(session_key, ciphermod=AES). \
-                update(counter.to_bytes(1, "big") + context). \
-                digest()
+            return CMAC.new(session_key, ciphermod=AES).update(counter.to_bytes(1, "big") + context).digest()
 
         enc_key = _derive(key, enc_context, 1)
         mac_key_server = _derive(key, mac_context, 1)

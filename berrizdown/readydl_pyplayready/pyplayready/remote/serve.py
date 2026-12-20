@@ -8,18 +8,14 @@ from aiohttp import web
 from berrizdown.pyplayready import __version__, PSSH
 from berrizdown.pyplayready.cdm import Cdm
 from berrizdown.pyplayready.device import Device
-from berrizdown.pyplayready.misc.exceptions import (InvalidSession, TooManySessions, InvalidXmrLicense, InvalidPssh)
+from berrizdown.pyplayready.misc.exceptions import InvalidSession, TooManySessions, InvalidXmrLicense, InvalidPssh
 
 routes = web.RouteTableDef()
 
 
 async def _startup(app: web.Application) -> None:
     app["cdms"] = {}
-    app["config"]["devices"] = {
-        path.stem: path
-        for x in app["config"]["devices"]
-        for path in [Path(x)]
-    }
+    app["config"]["devices"] = {path.stem: path for x in app["config"]["devices"] for path in [Path(x)]}
     for device in app["config"]["devices"].values():
         if not device.is_file():
             raise FileNotFoundError(f"Device file does not exist: {device}")
@@ -58,15 +54,7 @@ async def open_(request: web.Request) -> web.Response:
     except TooManySessions as e:
         return web.json_response({"message": str(e)}, status=400)
 
-    return web.json_response({
-        "message": "Success",
-        "data": {
-            "session_id": session_id.hex(),
-            "device": {
-                "security_level": cdm.security_level
-            }
-        }
-    })
+    return web.json_response({"message": "Success", "data": {"session_id": session_id.hex(), "device": {"security_level": cdm.security_level}}})
 
 
 @routes.get("/{device}/close/{session_id}")
@@ -114,22 +102,13 @@ async def get_license_challenge(request: web.Request) -> web.Response:
             return web.json_response({"message": f"Unable to parse base64 PSSH, {e}"}, status=500)
 
     try:
-        license_request = cdm.get_license_challenge(
-            session_id=session_id,
-            wrm_header=init_data,
-            rev_lists=list(map(UUID, rev_lists)) if rev_lists else None
-        )
+        license_request = cdm.get_license_challenge(session_id=session_id, wrm_header=init_data, rev_lists=list(map(UUID, rev_lists)) if rev_lists else None)
     except InvalidSession:
         return web.json_response({"message": f"Invalid Session ID '{session_id.hex()}', it may have expired."}, status=400)
     except Exception as e:
         return web.json_response({"message": f"Error, {e}"}, status=500)
 
-    return web.json_response({
-        "message": "Success",
-        "data": {
-            "challenge": license_request
-        }
-    }, status=200)
+    return web.json_response({"message": "Success", "data": {"challenge": license_request}}, status=200)
 
 
 @routes.post("/{device}/parse_license")
@@ -195,12 +174,7 @@ async def get_keys(request: web.Request) -> web.Response:
         for key in keys
     ]
 
-    return web.json_response({
-        "message": "Success",
-        "data": {
-            "keys": keys_json
-        }
-    })
+    return web.json_response({"message": "Success", "data": {"keys": keys_json}})
 
 
 @web.middleware
@@ -220,9 +194,7 @@ async def authentication(request: web.Request, handler: Handler) -> web.Response
             request.app.logger.error(f"An unexpected error has occurred, {e}")
             response = web.json_response({"message": e.reason}, status=500)
 
-    response.headers.update({
-        "Server": f"https://git.gay/ready-dl/pyplayready serve v{__version__}"
-    })
+    response.headers.update({"Server": f"https://git.gay/ready-dl/pyplayready serve v{__version__}"})
 
     return response
 

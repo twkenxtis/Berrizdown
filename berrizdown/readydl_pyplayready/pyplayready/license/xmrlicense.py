@@ -112,54 +112,25 @@ class XMRObjectTypes(IntEnum):
 
 
 class _XMRLicenseStructs:
-    PlayEnablerType = Struct(
-        "player_enabler_type" / Bytes(16)
-    )
+    PlayEnablerType = Struct("player_enabler_type" / Bytes(16))
 
-    DomainRestrictionObject = Struct(
-        "account_id" / Bytes(16),
-        "revision" / Int32ub
-    )
+    DomainRestrictionObject = Struct("account_id" / Bytes(16), "revision" / Int32ub)
 
-    IssueDateObject = Struct(
-        "issue_date" / Int32ub
-    )
+    IssueDateObject = Struct("issue_date" / Int32ub)
 
-    RevInfoVersionObject = Struct(
-        "sequence" / Int32ub
-    )
+    RevInfoVersionObject = Struct("sequence" / Int32ub)
 
-    SecurityLevelObject = Struct(
-        "minimum_security_level" / Int16ub
-    )
+    SecurityLevelObject = Struct("minimum_security_level" / Int16ub)
 
-    EmbeddedLicenseSettingsObject = Struct(
-        "indicator" / Int16ub
-    )
+    EmbeddedLicenseSettingsObject = Struct("indicator" / Int16ub)
 
-    ECCKeyObject = Struct(
-        "curve_type" / Int16ub,
-        "key_length" / Int16ub,
-        "key" / Bytes(this.key_length)
-    )
+    ECCKeyObject = Struct("curve_type" / Int16ub, "key_length" / Int16ub, "key" / Bytes(this.key_length))
 
-    SignatureObject = Struct(
-        "signature_type" / Int16ub,
-        "signature_data_length" / Int16ub,
-        "signature_data" / Bytes(this.signature_data_length)
-    )
+    SignatureObject = Struct("signature_type" / Int16ub, "signature_data_length" / Int16ub, "signature_data" / Bytes(this.signature_data_length))
 
-    ContentKeyObject = Struct(
-        "key_id" / Bytes(16),
-        "key_type" / Int16ub,
-        "cipher_type" / Int16ub,
-        "key_length" / Int16ub,
-        "encrypted_key" / Bytes(this.key_length)
-    )
+    ContentKeyObject = Struct("key_id" / Bytes(16), "key_type" / Int16ub, "cipher_type" / Int16ub, "key_length" / Int16ub, "encrypted_key" / Bytes(this.key_length))
 
-    RightsSettingsObject = Struct(
-        "rights" / Int16ub
-    )
+    RightsSettingsObject = Struct("rights" / Int16ub)
 
     OutputProtectionLevelRestrictionObject = Struct(
         "minimum_compressed_digital_video_opl" / Int16ub,
@@ -169,97 +140,48 @@ class _XMRLicenseStructs:
         "minimum_digital_uncompressed_audio_opl" / Int16ub,
     )
 
-    ExpirationRestrictionObject = Struct(
-        "begin_date" / Int32ub,
-        "end_date" / Int32ub
-    )
+    ExpirationRestrictionObject = Struct("begin_date" / Int32ub, "end_date" / Int32ub)
 
-    RemovalDateObject = Struct(
-        "removal_date" / Int32ub
-    )
+    RemovalDateObject = Struct("removal_date" / Int32ub)
 
-    UplinkKIDObject = Struct(
-        "uplink_kid" / Bytes(16),
-        "chained_checksum_type" / Int16ub,
-        "chained_checksum_length" / Int16ub,
-        "chained_checksum" / Bytes(this.chained_checksum_length)
-    )
+    UplinkKIDObject = Struct("uplink_kid" / Bytes(16), "chained_checksum_type" / Int16ub, "chained_checksum_length" / Int16ub, "chained_checksum" / Bytes(this.chained_checksum_length))
 
-    AnalogVideoOutputConfigurationRestriction = Struct(
-        "video_output_protection_id" / Bytes(16),
-        "binary_configuration_data" / Bytes(this._.length - 24)
-    )
+    AnalogVideoOutputConfigurationRestriction = Struct("video_output_protection_id" / Bytes(16), "binary_configuration_data" / Bytes(this._.length - 24))
 
-    DigitalVideoOutputRestrictionObject = Struct(
-        "video_output_protection_id" / Bytes(16),
-        "binary_configuration_data" / Bytes(this._.length - 24)
-    )
+    DigitalVideoOutputRestrictionObject = Struct("video_output_protection_id" / Bytes(16), "binary_configuration_data" / Bytes(this._.length - 24))
 
-    DigitalAudioOutputRestrictionObject = Struct(
-        "audio_output_protection_id" / Bytes(16),
-        "binary_configuration_data" / Bytes(this._.length - 24)
-    )
+    DigitalAudioOutputRestrictionObject = Struct("audio_output_protection_id" / Bytes(16), "binary_configuration_data" / Bytes(this._.length - 24))
 
-    PolicyMetadataObject = Struct(
-        "metadata_type" / Bytes(16),
-        "policy_data" / Bytes(this._.length - 24)
-    )
+    PolicyMetadataObject = Struct("metadata_type" / Bytes(16), "policy_data" / Bytes(this._.length - 24))
 
-    SecureStopRestrictionObject = Struct(
-        "metering_id" / Bytes(16)
-    )
+    SecureStopRestrictionObject = Struct("metering_id" / Bytes(16))
 
-    MeteringRestrictionObject = Struct(
-        "metering_id" / Bytes(16)
-    )
+    MeteringRestrictionObject = Struct("metering_id" / Bytes(16))
 
-    ExpirationAfterFirstPlayRestrictionObject = Struct(
-        "seconds" / Int32ub
-    )
+    ExpirationAfterFirstPlayRestrictionObject = Struct("seconds" / Int32ub)
 
-    GracePeriodObject = Struct(
-        "grace_period" / Int32ub
-    )
+    GracePeriodObject = Struct("grace_period" / Int32ub)
 
-    SourceIdObject = Struct(
-        "source_id" / Int32ub
-    )
+    SourceIdObject = Struct("source_id" / Int32ub)
 
-    AuxiliaryKey = Struct(
-        "location" / Int32ub,
-        "key" / Bytes(16)
-    )
+    AuxiliaryKey = Struct("location" / Int32ub, "key" / Bytes(16))
 
-    AuxiliaryKeysObject = Struct(
-        "count" / Int16ub,
-        "auxiliary_keys" / Array(this.count, AuxiliaryKey)
-    )
+    AuxiliaryKeysObject = Struct("count" / Int16ub, "auxiliary_keys" / Array(this.count, AuxiliaryKey))
 
-    UplinkKeyObject3 = Struct(
-        "uplink_key_id" / Bytes(16),
-        "chained_length" / Int16ub,
-        "checksum" / Bytes(this.chained_length),
-        "count" / Int16ub,
-        "entries" / Array(this.count, Int32ub)
-    )
+    UplinkKeyObject3 = Struct("uplink_key_id" / Bytes(16), "chained_length" / Int16ub, "checksum" / Bytes(this.chained_length), "count" / Int16ub, "entries" / Array(this.count, Int32ub))
 
-    CopyEnablerObject = Struct(
-        "copy_enabler_type" / Bytes(16)
-    )
+    CopyEnablerObject = Struct("copy_enabler_type" / Bytes(16))
 
-    CopyCountRestrictionObject = Struct(
-        "count" / Int32ub
-    )
+    CopyCountRestrictionObject = Struct("count" / Int32ub)
 
-    MoveObject = Struct(
-        "minimum_move_protection_level" / Int32ub
-    )
+    MoveObject = Struct("minimum_move_protection_level" / Int32ub)
 
     XmrObject = Struct(
         "flags" / Int16ub,
         "type" / Int16ub,
         "length" / Int32ub,
-        "data" / Switch(
+        "data"
+        / Switch(
             lambda ctx: ctx.type,
             {
                 XMRObjectTypes.OUTPUT_PROTECTION_OBJECT: OutputProtectionLevelRestrictionObject,
@@ -291,31 +213,19 @@ class _XMRLicenseStructs:
                 XMRObjectTypes.DIGITAL_VIDEO_OPL: DigitalVideoOutputRestrictionObject,
                 XMRObjectTypes.SECURESTOP: SecureStopRestrictionObject,
             },
-            default=LazyBound(lambda ctx: _XMRLicenseStructs.XmrObject)
-        )
+            default=LazyBound(lambda ctx: _XMRLicenseStructs.XmrObject),
+        ),
     )
 
-    XmrLicense = Struct(
-        "signature" / Const(b"XMR\x00"),
-        "xmr_version" / Int32ub,
-        "rights_id" / Bytes(16),
-        "containers" / GreedyRange(XmrObject)
-    )
+    XmrLicense = Struct("signature" / Const(b"XMR\x00"), "xmr_version" / Int32ub, "rights_id" / Bytes(16), "containers" / GreedyRange(XmrObject))
 
 
 class XMRLicense(_XMRLicenseStructs):
     """Represents an XMRLicense"""
 
-    MagicConstantZero = bytes([
-        0x7e, 0xe9, 0xed, 0x4a, 0xf7, 0x73, 0x22, 0x4f,
-        0x00, 0xb8, 0xea, 0x7e, 0xfb, 0x02, 0x7c, 0xbb
-    ])
+    MagicConstantZero = bytes([0x7E, 0xE9, 0xED, 0x4A, 0xF7, 0x73, 0x22, 0x4F, 0x00, 0xB8, 0xEA, 0x7E, 0xFB, 0x02, 0x7C, 0xBB])
 
-    def __init__(
-            self,
-            parsed_license: Container,
-            license_obj: _XMRLicenseStructs.XmrLicense = _XMRLicenseStructs.XmrLicense
-    ):
+    def __init__(self, parsed_license: Container, license_obj: _XMRLicenseStructs.XmrLicense = _XMRLicenseStructs.XmrLicense):
         self.parsed = parsed_license
         self._license_obj = license_obj
 
@@ -327,10 +237,7 @@ class XMRLicense(_XMRLicenseStructs):
             raise ValueError(f"Expecting Bytes or Base64 input, got {data!r}")
 
         licence = _XMRLicenseStructs.XmrLicense
-        return cls(
-            parsed_license=licence.parse(data),
-            license_obj=licence
-        )
+        return cls(parsed_license=licence.parse(data), license_obj=licence)
 
     def dumps(self) -> bytes:
         return self._license_obj.build(self.parsed)
@@ -398,18 +305,12 @@ class XMRLicense(_XMRLicenseStructs):
         if not self.check_signature(ci):
             raise InvalidXmrLicense("License integrity signature does not match")
 
-        return Key(
-            key_id=UUID(bytes_le=content_key.key_id),
-            key_type=content_key.key_type,
-            cipher_type=content_key.cipher_type,
-            key_length=content_key.key_length,
-            key=ck
-        )
+        return Key(key_id=UUID(bytes_le=content_key.key_id), key_type=content_key.key_type, cipher_type=content_key.cipher_type, key_length=content_key.key_length, key=ck)
 
     def check_signature(self, integrity_key: bytes) -> bool:
         cmac = CMAC.new(integrity_key, ciphermod=AES)
 
         signature_data = next(self.get_object(XMRObjectTypes.SIGNATURE_OBJECT))
-        cmac.update(self.dumps()[:-(signature_data.signature_data_length + 12)])
+        cmac.update(self.dumps()[: -(signature_data.signature_data_length + 12)])
 
         return signature_data.signature_data == cmac.digest()

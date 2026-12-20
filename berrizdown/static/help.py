@@ -128,8 +128,7 @@ def print_help() -> None:
         "Only download subtitle tracks",
         "Do not download subtitle tracks",
         "When subtitle mux to MKV, keep sub file after done (default: false)",
-        "Language wanted for subtitles"
-        "",
+        "Language wanted for subtitles",
         "",
         "Netscape formatted file to read cookies from and dump cookie jar in",
         "",

@@ -34,7 +34,7 @@ class Remotecdm_Playready:
         else:
             pssh = PSSH(pssh_input)
             return pssh
-        
+
     def build_headers(self, acquirelicenseassertion: str):
         return {
             "user-agent": USERAGENT,
@@ -50,16 +50,13 @@ class Remotecdm_Playready:
     async def get_license_key(self, pssh_input: str, acquirelicenseassertion: str) -> list[str]:
         rcdm: remotecdm = self.get_rcdm()
         session_id: bytes = await rcdm.open()
-        
+
         if session_id == b"":
             return []
-        
+
         headers: dict[str, str] = self.build_headers(acquirelicenseassertion)
         request_data: str = await self.make_request_data(rcdm, session_id, pssh_input)
-        async with aiohttp.ClientSession(
-            timeout=aiohttp.ClientTimeout(total=13.0),
-            connector=aiohttp.TCPConnector(ssl=True)
-            ) as session:   
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=13.0), connector=aiohttp.TCPConnector(ssl=True)) as session:
             async with session.post(self.url, headers=headers, data=request_data) as response:
                 if response.status != 200:
                     raise Exception("Error getting license key")

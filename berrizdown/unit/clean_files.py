@@ -20,7 +20,7 @@ class CleanFiles:
         self.base_dir: Path = base_dir
         self.decryption_key: str | None = decryption_key
         self.nosubfolder_flag: bool = nosubfolder_flag
-        
+
     async def clean_file(self) -> None:
         """清理下載過程中的暫存檔案、加密檔案和暫存目錄"""
         if paramstore.get("skip_merge") is True:
@@ -29,16 +29,15 @@ class CleanFiles:
         if base_dir.exists():
             file_paths: list[Path] = []
             if self.nosubfolder_flag is False:
-                if len(self.dl_obj.__dict__.get("subtitle")) != 0 and CFG['Container']['video'] in {"mkv", "mp4", "m4v", "mov"} and\
-                    paramstore.get("keep-subs") is not True and paramstore.get("subs_only") is not True:
+                if len(self.dl_obj.__dict__.get("subtitle")) != 0 and CFG["Container"]["video"] in {"mkv", "mp4", "m4v", "mov"} and paramstore.get("keep-subs") is not True and paramstore.get("subs_only") is not True:
                     try:
                         for lang in self.dl_obj.__dict__.get("subtitle"):
                             if paramstore.get("verbose"):
-                                logger.info(f"Removed subtitle file: {Color.fg('mist')}{self.dl_obj.__dict__.get("subtitle").get(lang)}{Color.reset()}")
+                                logger.info(f"Removed subtitle file: {Color.fg('mist')}{self.dl_obj.__dict__.get('subtitle').get(lang)}{Color.reset()}")
                             self.dl_obj.__dict__.get("subtitle").get(lang).unlink()
                     except Exception as e:
                         logger.error(f"Error removing subtitle file: {e}")
-                        
+
             if self.decryption_key is None:
                 file_paths = [
                     base_dir / f"video.{container}",
@@ -62,13 +61,13 @@ class CleanFiles:
                         logger.info(f"File not found, skipping: {fp}")
                 except Exception as e:
                     logger.error(f"Error removing file {fp}: {e}")
-                    
+
             for subfolder in ["audio", "video", "subtitle"]:
                 if self.nosubfolder_flag is True and paramstore.get("nosubfolder") is True:
                     shutil.rmtree(base_dir / Path(subfolder).parent, ignore_errors=True)
                 else:
                     dir_path: Path = base_dir / Path(subfolder)
-                        
+
                     try:
                         await asyncio.to_thread(shutil.rmtree, dir_path)
                         if paramstore.get("verbose"):

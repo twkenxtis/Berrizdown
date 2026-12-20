@@ -87,36 +87,18 @@ class PSSH:
                     data_serialized = widevine_pssh_data.SerializeToString()
                     if data_serialized != data:  # not actually a WidevinePsshData
                         raise DecodeError()
-                    box = Box.parse(Box.build(dict(
-                        type=b"pssh",
-                        version=0,
-                        flags=0,
-                        system_ID=PSSH.SystemId.Widevine,
-                        init_data=data_serialized
-                    )))
+                    box = Box.parse(Box.build(dict(type=b"pssh", version=0, flags=0, system_ID=PSSH.SystemId.Widevine, init_data=data_serialized)))
                 except DecodeError:  # not a widevine cenc header
                     if "</WRMHEADER>".encode("utf-16-le") in data:
                         # TODO: Actually parse `data` as a PlayReadyHeader object and store that instead
-                        box = Box.parse(Box.build(dict(
-                            type=b"pssh",
-                            version=0,
-                            flags=0,
-                            system_ID=PSSH.SystemId.PlayReady,
-                            init_data=data
-                        )))
+                        box = Box.parse(Box.build(dict(type=b"pssh", version=0, flags=0, system_ID=PSSH.SystemId.PlayReady, init_data=data)))
                     elif strict:
                         raise DecodeError(f"Could not parse data as a {Container} nor a {WidevinePsshData}.")
                     else:
                         # Data is not a WidevineCencHeader nor a PlayReadyHeader.
                         # The license server likely has something custom to parse it.
                         # See doc-string about Lenient mode for more information.
-                        box = Box.parse(Box.build(dict(
-                            type=b"pssh",
-                            version=0,
-                            flags=0,
-                            system_ID=PSSH.SystemId.Widevine,
-                            init_data=data
-                        )))
+                        box = Box.parse(Box.build(dict(type=b"pssh", version=0, flags=0, system_ID=PSSH.SystemId.Widevine, init_data=data)))
 
         self.version = box.version
         self.flags = box.flags
@@ -131,14 +113,7 @@ class PSSH:
         return self.dumps()
 
     @classmethod
-    def new(
-        cls,
-        system_id: UUID,
-        key_ids: Optional[list[Union[UUID, str, bytes]]] = None,
-        init_data: Optional[Union[WidevinePsshData, str, bytes]] = None,
-        version: int = 0,
-        flags: int = 0
-    ) -> PSSH:
+    def new(cls, system_id: UUID, key_ids: Optional[list[Union[UUID, str, bytes]]] = None, init_data: Optional[Union[WidevinePsshData, str, bytes]] = None, version: int = 0, flags: int = 0) -> PSSH:
         """Craft a new version 0 or 1 PSSH Box."""
         if not system_id:
             raise ValueError("A System ID must be specified.")
@@ -179,18 +154,22 @@ class PSSH:
                 else:
                     init_data = base64.b64decode(init_data)
             elif not isinstance(init_data, bytes):
-                raise TypeError(
-                    f"Expecting init_data to be {WidevinePsshData}, hex, base64, or bytes, not {init_data!r}"
-                )
+                raise TypeError(f"Expecting init_data to be {WidevinePsshData}, hex, base64, or bytes, not {init_data!r}")
 
-        pssh = cls(Box.parse(Box.build(dict(
-            type=b"pssh",
-            version=version,
-            flags=flags,
-            system_ID=system_id,
-            init_data=[init_data, b""][init_data is None]
-            # key_IDs should not be set yet
-        ))))
+        pssh = cls(
+            Box.parse(
+                Box.build(
+                    dict(
+                        type=b"pssh",
+                        version=version,
+                        flags=flags,
+                        system_ID=system_id,
+                        init_data=[init_data, b""][init_data is None],
+                        # key_IDs should not be set yet
+                    )
+                )
+            )
+        )
 
         if key_ids:
             # We must reinforce the version because pymp4 forces v0 if key_IDs is not set.
@@ -222,9 +201,13 @@ class PSSH:
             return [
                 # the key_ids value may or may not be hex underlying
                 (
-                    UUID(bytes=key_id) if len(key_id) == 16 else  # normal
-                    UUID(hex=key_id.decode()) if len(key_id) == 32 else  # stored as hex
-                    UUID(int=int.from_bytes(key_id, "big"))  # assuming as number
+                    UUID(bytes=key_id)
+                    if len(key_id) == 16
+                    # normal
+                    else UUID(hex=key_id.decode())
+                    if len(key_id) == 32
+                    # stored as hex
+                    else UUID(int=int.from_bytes(key_id, "big"))  # assuming as number
                 )
                 for key_id in cenc_header.key_ids
             ]
@@ -251,31 +234,18 @@ class PSSH:
                 prr_header = XML(prr_value.decode("utf-16-le"))
                 prr_header_version = prr_header.get("version")
                 if prr_header_version == "4.0.0.0":
-                    key_ids = [
-                        x.text
-                        for x in prr_header.findall("./wrm:DATA/wrm:KID", wrm_ns)
-                        if x.text
-                    ]
+                    key_ids = [x.text for x in prr_header.findall("./wrm:DATA/wrm:KID", wrm_ns) if x.text]
                 elif prr_header_version == "4.1.0.0":
-                    key_ids = [
-                        x.attrib["VALUE"]
-                        for x in prr_header.findall("./wrm:DATA/wrm:PROTECTINFO/wrm:KID", wrm_ns)
-                    ]
+                    key_ids = [x.attrib["VALUE"] for x in prr_header.findall("./wrm:DATA/wrm:PROTECTINFO/wrm:KID", wrm_ns)]
                 elif prr_header_version in ("4.2.0.0", "4.3.0.0"):
                     # TODO: Retain the Encryption Scheme information in v4.3.0.0
                     #       This is because some Key IDs can be AES-CTR while some are AES-CBC.
                     #       Conversion to WidevineCencHeader could use this information.
-                    key_ids = [
-                        x.attrib["VALUE"]
-                        for x in prr_header.findall("./wrm:DATA/wrm:PROTECTINFO/wrm:KIDS/wrm:KID", wrm_ns)
-                    ]
+                    key_ids = [x.attrib["VALUE"] for x in prr_header.findall("./wrm:DATA/wrm:PROTECTINFO/wrm:KIDS/wrm:KID", wrm_ns)]
                 else:
                     raise ValueError(f"Unsupported PlayReadyHeader version {prr_header_version}")
 
-                return [
-                    UUID(bytes=base64.b64decode(key_id))
-                    for key_id in key_ids
-                ]
+                return [UUID(bytes=base64.b64decode(key_id)) for key_id in key_ids]
 
             raise ValueError("Unsupported PlayReadyObject, no PlayReadyHeader within the object.")
 
@@ -283,14 +253,7 @@ class PSSH:
 
     def dump(self) -> bytes:
         """Export the PSSH object as a full PSSH box in bytes form."""
-        return Box.build(dict(
-            type=b"pssh",
-            version=self.version,
-            flags=self.flags,
-            system_ID=self.system_id,
-            key_IDs=self.key_ids if self.version == 1 and self.key_ids else None,
-            init_data=self.init_data
-        ))
+        return Box.build(dict(type=b"pssh", version=self.version, flags=self.flags, system_ID=self.system_id, key_IDs=self.key_ids if self.version == 1 and self.key_ids else None, init_data=self.init_data))
 
     def dumps(self) -> str:
         """Export the PSSH object as a full PSSH box in base64 form."""
@@ -307,10 +270,7 @@ class PSSH:
         if self.system_id == PSSH.SystemId.Widevine:
             raise ValueError("This is already a Widevine PSSH")
 
-        widevine_pssh_data = WidevinePsshData(
-            key_ids=[x.bytes for x in self.key_ids],
-            algorithm="AESCTR"
-        )
+        widevine_pssh_data = WidevinePsshData(key_ids=[x.bytes for x in self.key_ids], algorithm="AESCTR")
 
         if self.version == 1:
             # ensure both cenc header and box has same Key IDs
@@ -320,14 +280,7 @@ class PSSH:
         self.init_data = widevine_pssh_data.SerializeToString()
         self.system_id = PSSH.SystemId.Widevine
 
-    def to_playready(
-        self,
-        la_url: Optional[str] = None,
-        lui_url: Optional[str] = None,
-        ds_id: Optional[bytes] = None,
-        decryptor_setup: Optional[str] = None,
-        custom_data: Optional[str] = None
-    ) -> None:
+    def to_playready(self, la_url: Optional[str] = None, lui_url: Optional[str] = None, ds_id: Optional[bytes] = None, decryptor_setup: Optional[str] = None, custom_data: Optional[str] = None) -> None:
         """
         Convert Widevine PSSH data to PlayReady v4.3.0.0 PSSH data.
 
@@ -368,11 +321,11 @@ class PSSH:
                 <PROTECTINFO>
                     <KIDS>{key_ids_xml}</KIDS>
                 </PROTECTINFO>
-                {'<LA_URL>%s</LA_URL>' % la_url if la_url else ''}
-                {'<LUI_URL>%s</LUI_URL>' % lui_url if lui_url else ''}
-                {'<DS_ID>%s</DS_ID>' % base64.b64encode(ds_id).decode() if ds_id else ''}
-                {'<DECRYPTORSETUP>%s</DECRYPTORSETUP>' % decryptor_setup if decryptor_setup else ''}
-                {'<CUSTOMATTRIBUTES xmlns="">%s</CUSTOMATTRIBUTES>' % custom_data if custom_data else ''}
+                {"<LA_URL>%s</LA_URL>" % la_url if la_url else ""}
+                {"<LUI_URL>%s</LUI_URL>" % lui_url if lui_url else ""}
+                {"<DS_ID>%s</DS_ID>" % base64.b64encode(ds_id).decode() if ds_id else ""}
+                {"<DECRYPTORSETUP>%s</DECRYPTORSETUP>" % decryptor_setup if decryptor_setup else ""}
+                {'<CUSTOMATTRIBUTES xmlns="">%s</CUSTOMATTRIBUTES>' % custom_data if custom_data else ""}
             </DATA>
         </WRMHEADER>
         """.encode("utf-16-le")
@@ -402,10 +355,7 @@ class PSSH:
         cenc_header = WidevinePsshData()
         cenc_header.ParseFromString(self.init_data)
 
-        cenc_header.key_ids[:] = [
-            key_id.bytes
-            for key_id in key_id_uuids
-        ]
+        cenc_header.key_ids[:] = [key_id.bytes for key_id in key_id_uuids]
 
         self.init_data = cenc_header.SerializeToString()
 
@@ -426,14 +376,7 @@ class PSSH:
         uuids = [
             UUID(bytes=key_id_b)
             for key_id in key_ids
-            for key_id_b in [
-                key_id.bytes if isinstance(key_id, UUID) else
-                (
-                    bytes.fromhex(key_id) if all(c in string.hexdigits for c in key_id) else
-                    base64.b64decode(key_id)
-                ) if isinstance(key_id, str) else
-                key_id
-            ]
+            for key_id_b in [key_id.bytes if isinstance(key_id, UUID) else (bytes.fromhex(key_id) if all(c in string.hexdigits for c in key_id) else base64.b64decode(key_id)) if isinstance(key_id, str) else key_id]
         ]
 
         return uuids

@@ -108,7 +108,7 @@ class MediaParser:
         self,
         community_id: int,
         communityname: str,
-        custom_name: str|None,
+        custom_name: str | None,
         time_a: datetime | None,
         time_b: datetime | None,
     ):
@@ -212,7 +212,7 @@ class MediaParser:
         vod_list, photo_list, live_list = [], [], []
 
         for item in contents:
-            media: VODMediaItem|LiveMediaItem|PhotoMediaItem = item.get("media")
+            media: VODMediaItem | LiveMediaItem | PhotoMediaItem = item.get("media")
             if not media:
                 raise ValueError("The 'media' field is missing in the media item")
 
@@ -254,7 +254,7 @@ class MediaFetcher:
         self,
         community_id: int,
         communityname: str,
-        custom_name: str|None,
+        custom_name: str | None,
         time_a: datetime | None,
         time_b: datetime | None,
     ):
@@ -279,7 +279,7 @@ class MediaFetcher:
 
     async def get_all_media_lists(
         self,
-    ) -> tuple[list[dict], list[dict], list[dict]]|bool:
+    ) -> tuple[list[dict], list[dict], list[dict]] | bool:
         vod_total: list[dict] = []
         photo_total: list[dict] = []
         live_total: list[dict] = []

@@ -49,18 +49,18 @@ class RemoteCdm(Cdm):
         # spoof certificate_chain and ecc_key just so we can construct via super call
         super().__init__(security_level, None, None, None)
         self.secret: str = secret
-            
+
     async def test_remote_api(self) -> None:
         async with aiohttp.ClientSession(
-                timeout=aiohttp.ClientTimeout(total=13),
-                headers={"user-agent": f"Berrizdown/{__version__} (+https://github.com/twkenxtis/Berrizdown)"},
-            ) as session:
+            timeout=aiohttp.ClientTimeout(total=13),
+            headers={"user-agent": f"Berrizdown/{__version__} (+https://github.com/twkenxtis/Berrizdown)"},
+        ) as session:
             response = await session.head(self.host)
             if response.status != 200:
                 logger.warning(f"Could not test Remote API version [{response.status}]")
             if not response.headers or "playready serve" not in str(response.headers):
                 logger.warning(f"This Remote CDM API does not seem to be a playready serve API ({response.headers}).")
-    
+
     @classmethod
     def from_device(cls, device: Device) -> RemoteCdm:
         raise NotImplementedError("You cannot load a RemoteCdm from a local Device file.")
