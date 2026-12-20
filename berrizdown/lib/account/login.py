@@ -155,7 +155,7 @@ class LoginManager:
             raise TypeError("Yaml account must be a List")
         current_account: int = paramstore.get("current_account_mail")
         n = len(cfg_account_info) - 1
-        if current_account < len(cfg_account_info):
+        if current_account is not None and current_account < len(cfg_account_info):
             n = current_account
         try:
             email = cfg_account_info[n]["email"]

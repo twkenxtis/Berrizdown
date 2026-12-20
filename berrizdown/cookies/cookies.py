@@ -16,9 +16,13 @@ from berrizdown.static.parameter import paramstore
 from berrizdown.static.route import Route
 from berrizdown.unit.handle.handle_log import setup_logging
 
-DEFAULT_COOKIE: Path = Route().default_cookie
+if paramstore.get("cookies_userinput_bool") is True:
+    DEFAULT_COOKIE: Path = Path(paramstore.get("cookies_userinput"))
+else:
+    DEFAULT_COOKIE: Path = Route().default_cookie
 file_lock = asyncio.Lock()
 logger = setup_logging("cookies", "firebrick")
+
 
 class Berriz_cookie:
     _instance: Optional["Berriz_cookie"] = None
@@ -53,7 +57,10 @@ class Berriz_cookie:
                 self.__dict__.pop("loadCookie", None)
             self._cookies = {"pcid": PCID, "bz_a": self.cookie_bz_a.value, "bz_r": self.cookie_bz_r.value}
             if paramstore.get("verbose"):
-                logger.info(f"{Color.fg('chartreuse')}Cookies loaded ({len(self._cookies)}):{Color.reset()} " + " ".join(f"{Color.fg('cyan')}{k}{Color.reset()} {Color.fg('dark_gray')}{str(v)[:7]}...{Color.reset()}" for k, v in self._cookies.items()))
+                logger.info(
+                    f"{Color.fg('chartreuse')}Cookies loaded ({len(self._cookies)}):{Color.reset()} "
+                    + " ".join(f"{Color.fg('cyan')}{k}{Color.reset()} {Color.fg('dark_gray')}{str(v)[:7]}...{Color.reset()}" for k, v in self._cookies.items())
+                )
                 print_jwt_json(self._cookies["bz_a"])
             return self._cookies
 
@@ -82,6 +89,7 @@ class Berriz_cookie:
 
     def b64url_decode(self, data: str) -> bytes:
         return base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
+
 
 def print_jwt_json(token: str) -> None:
     def parse(fn) -> dict[str, Any]:
