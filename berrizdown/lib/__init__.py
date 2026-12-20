@@ -284,6 +284,9 @@ def printer_video_folder_path_info(
     TAG: str | None = None,
     flush: bool = False,
 ) -> None:
+    if "Json" in (TAG or ""):
+        if new_path is not None:
+            new_path = Path(new_path).parent
     if new_path is not None and video_file_name is not None:
         normalized_path = Path(new_path)
 
