@@ -19,7 +19,7 @@ uv run berrizdown -?
 
 
 - [Requirements](#requirements) <-- Basic environment
-  - [Python 3.11 or higher](#python-311-or-higher) <-- UV Python
+  - [Python 3.14 or higher](#python-314-or-higher) <-- UV Python
   - [FFmpeg](#ffmpeg) <-- When Video download
 
 - [Cookie / Login](#cookie--login) <-- Authentication
@@ -43,7 +43,7 @@ uv run berrizdown -?
 
   Check the UV documentation for more information.
 
-  [Python 3.11 or higher]
+  [Python 3.14 or higher]
 
   **Windows:**
 
