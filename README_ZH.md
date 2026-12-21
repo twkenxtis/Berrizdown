@@ -27,7 +27,7 @@ uv run berrizdown -?
 ```
 
 - [必要條件](#requirements) <-- 基本環境
-  - [Python 3.11 或更新版本](#python-311-or-higher) <-- UV / Python
+  - [Python 3.14 或更新版本](#python-314-or-higher) <-- UV / Python
   - [FFmpeg](#ffmpeg) <-- 下載影片時需要
 
 - [Cookie / Login](#cookie--login) <-- 登入驗證
@@ -44,7 +44,7 @@ uv run berrizdown -?
   
 * UV 需要在您的系統上安裝
   
-  [Python 3.11 or higher]
+  [Python 3.14 or higher]
 
   ### 大陸地區 UV 環境
 
