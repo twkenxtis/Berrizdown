@@ -630,17 +630,17 @@ class Start_Download_Queue:
                             f"{Color.fg('light_mint')}Subtitle {Color.reset()}",
                         )
             else:
-                subs_only = paramstore.get("subs_only")
-                target_names = {"subtitle", "video", "audio"}
-
-                folders = set()
+                folders, kept_subs = set(), []
                 while stack:
                     match stack.pop():
                         case Path() as p if p.name:
-                            if p.parent.name in target_names:
-                                folders.add(p.parent)
-                            folders.update(p.parent / name for name in target_names if (p.parent / name).is_dir())
-                            if not subs_only or p.parent.name in {"video", "audio"}:
+                            folders |= ({p.parent} if p.parent.name in {"subtitle", "video", "audio"} else set()) | {
+                                p.parent / d for d in {"subtitle", "video", "audio"} if (p.parent / d).is_dir()
+                            }
+                            if paramstore.get("keep-subs") is True and p.is_file() and p.suffix.lower() in {".srt", ".vtt", ".ttml"}:
+                                if p not in kept_subs:
+                                    kept_subs.append(p)
+                            elif not paramstore.get("subs_only") or p.parent.name in {"video", "audio"}:
                                 shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
                         case dict() as d:
                             stack += d.values()
@@ -650,20 +650,17 @@ class Start_Download_Queue:
                 for folder in folders:
                     shutil.rmtree(folder, ignore_errors=True)
 
-                if subs_only:
-                    for sub_path in (self.dl_obj.__dict__.get("subtitle") or {}).values():
-                        sub_path = Path(sub_path)
-                        self.put_console_output(
-                            sub_path,
-                            sub_path.name,
-                            f"{Color.fg('light_mint')}Subtitle {Color.reset()}",
-                        )
+                sub_paths = (self.dl_obj.__dict__.get("subtitle") or {}).values()
+                if paramstore.get("subs_only"):
+                    for sub_path in sub_paths:
+                        self.put_console_output(Path(sub_path), Path(sub_path).name, f"{Color.fg('light_mint')}Subtitle {Color.reset()}")
                 else:
-                    self.put_console_output(
-                        video_file_path,
-                        video_file_path.name,
-                        f"{Color.fg('light_mint')}Video {Color.reset()}",
-                    )
+                    self.put_console_output(video_file_path, video_file_path.name, f"{Color.fg('light_mint')}Video {Color.reset()}")
+                    if paramstore.get("keep-subs") is True:
+                        for sub_file_path in dict.fromkeys(kept_subs + [Path(s) for s in sub_paths if Path(s).exists()]):
+                            if sub_file_path.exists():
+                                self.put_console_output(sub_file_path, sub_file_path.name, f"{Color.fg('light_mint')}Subtitle {Color.reset()}")
+
         else:
             logger.error("Failed to create output directory.")
             raise ValueError("No output directory")
